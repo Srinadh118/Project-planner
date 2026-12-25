@@ -1,0 +1,2051 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Planner</title>
+<style>
+@font-face{font-family:'Geist';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/Geist-700.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/JetBrainsMono-500.woff2') format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/JetBrainsMono-700.woff2') format('woff2');}
+@font-face{font-family:'Pixelify Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('fonts/PixelifySans-var.woff2') format('woff2');}
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/PressStart2P.woff2') format('woff2');}
+
+:root{
+  --ink:#000000;
+  --paper:#ffffff;
+  --rose:#e11d48;
+  --rose-soft:#ffe4e6;
+  --g100:#f4f4f5;
+  --g200:#e4e4e7;
+  --g300:#d4d4d8;
+  --g500:#71717a;
+  --g700:#3f3f46;
+  --sh:5px 5px 0 var(--ink);
+  --sh-sm:3px 3px 0 var(--ink);
+  --on-rose:#ffffff;
+  --rose-t:#e11d48;
+  --bar-bg:#000000;
+  --bar-fg:#ffffff;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --disp:'Pixelify Sans','Press Start 2P',var(--font);
+  --pix:'Press Start 2P','JetBrains Mono',monospace;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+
+html[data-theme="dark"]{
+  --ink:#f4f4f5;
+  --paper:#0b0b0d;
+  --rose:#e11d48;
+  --rose-t:#fb7185;
+  --rose-soft:#4c0519;
+  --g100:#18181b;
+  --g200:#27272a;
+  --g300:#3f3f46;
+  --g500:#a1a1aa;
+  --g700:#d4d4d8;
+  --on-rose:#ffffff;
+  --bar-bg:#131316;
+  --bar-fg:#fafafa;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+body{
+  font-family:var(--font);font-size:15px;line-height:1.45;min-height:100vh;padding-bottom:92px;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  background-color:var(--paper);
+  background-image:radial-gradient(var(--g300) 1.1px, transparent 1.1px);
+  background-size:14px 14px;
+}
+button,input,select,textarea{font-family:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4{margin:0;font-family:var(--disp);font-weight:700;letter-spacing:0;line-height:1.15}
+.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.muted{color:var(--g500)}
+.small{font-size:12px}
+.bad{color:var(--rose-t)}
+.pad{padding:8px 2px}
+
+/* header */
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;background:var(--bar-bg);color:var(--bar-fg);
+  border-bottom:4px solid var(--rose);
+  background-image:repeating-linear-gradient(90deg, transparent 0 22px, rgba(255,255,255,.06) 22px 24px);
+}
+.topbar .eyebrow{font-family:var(--pix);font-size:8px;line-height:1.4;font-weight:400;letter-spacing:.05em;color:var(--rose);text-transform:uppercase}
+.topbar .ttl{display:block;font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:0;line-height:1.15;color:var(--bar-fg)}
+.sync{font-family:var(--pix);font-size:8px;letter-spacing:.04em;text-transform:uppercase;color:var(--g300);white-space:nowrap}
+.sync.fail{color:var(--rose-t)}
+.sync.ok{color:var(--on-rose);background:var(--rose);padding:4px 6px}
+.motif{display:flex;align-items:center;gap:8px}
+.motif svg{display:block}
+
+#app{max-width:760px;margin:0 auto;padding:0 16px}
+
+/* bottom tabs */
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--paper);border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);
+}
+.tabs a{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:12px 6px 13px;font-family:var(--disp);font-size:14px;font-weight:700;color:var(--g500);
+  border-right:2px solid var(--ink);
+}
+.tabs a:last-child{border-right:0}
+.tabs a svg{width:20px;height:20px}
+.tabs a.on{background:var(--rose);color:var(--on-rose)}
+.tabs a.on svg{stroke:var(--on-rose)}
+
+/* sections */
+.sec{padding:20px 0 6px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;row-gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.sec-head h2,.sec-head h3{flex:1;min-width:0}
+.sec-head .hbtns,.sec-head > .btn{flex:none}
+.sec-head h2,.sec-head h3{font-size:20px;display:flex;align-items:center;gap:8px}
+.sec-head h2:before,.sec-head h3:before{
+  content:'';width:12px;height:12px;background:var(--rose);border:2px solid var(--ink);flex:none;
+  box-shadow:2px 2px 0 var(--ink);
+}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 0 4px}
+.stat{
+  background:var(--paper);border:2px solid var(--ink);border-radius:0;
+  box-shadow:var(--sh-sm);padding:11px 12px;min-width:0;position:relative;
+}
+.stat:after{content:'';position:absolute;right:6px;top:6px;width:6px;height:6px;background:var(--g300)}
+.stat b{display:block;font-family:var(--disp);font-size:28px;line-height:1;font-weight:700}
+.stat b i{font-style:normal;font-size:15px;color:var(--g500);font-weight:700}
+.stat span{display:block;margin-top:7px;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-family:var(--pix);color:var(--g500);line-height:1.5}
+.stat.warn:after{background:var(--rose)}
+.stat.bad:after{background:var(--ink)}
+.stat.bad b{color:var(--rose-t)}
+@media (max-width:540px){ .stats{grid-template-columns:repeat(2,1fr)} }
+
+/* buttons */
+.btn{
+  background:var(--rose);color:var(--on-rose);border:2px solid var(--ink);border-radius:0;
+  padding:8px 14px;font-family:var(--disp);font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;
+  box-shadow:var(--sh-sm);
+}
+.btn.ghost{background:var(--paper);color:var(--ink)}
+.btn.tiny{padding:4px 9px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
+.btn.big{padding:12px 20px;font-size:18px;box-shadow:var(--sh)}
+.btn.danger{background:var(--ink);color:var(--paper)}
+.btn:active{transform:translate(3px,3px);box-shadow:none}
+.btn.tiny:active{transform:translate(2px,2px)}
+
+/* cards */
+.cards{display:flex;flex-direction:column;gap:14px;padding-bottom:18px}
+.card{
+  display:block;background:var(--paper);border:2px solid var(--ink);border-radius:0;
+  box-shadow:var(--sh);padding:14px;
+}
+.card.proj:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.prow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pname{font-family:var(--disp);font-weight:700;font-size:21px;line-height:1.15}
+.pdesc{color:var(--g500);font-size:13px;margin-top:3px}
+.pct{font-family:var(--disp);font-size:26px;font-weight:700;line-height:1;background:var(--ink);color:var(--paper);padding:4px 8px;flex:none}
+.bar{
+  height:14px;border:2px solid var(--ink);border-radius:0;background:var(--g200);overflow:hidden;margin-top:12px;
+}
+.bar i{
+  display:block;height:100%;background:var(--rose);transition:width .3s steps(12, end);
+  background-image:repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 10px);
+}
+.bar.big{height:18px}
+.bar.thin{height:10px;margin-top:9px}
+.bar.thin i{background-image:repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 8px)}
+.pmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:12px}
+.chip{
+  display:inline-block;padding:3px 7px;border-radius:0;border:2px solid var(--ink);
+  font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;
+  color:var(--ink);background:var(--paper);white-space:nowrap;line-height:1.4;
+}
+.chip.ver{background:var(--ink);color:var(--paper)}
+.chip.bad{background:var(--rose);color:var(--on-rose)}
+.chip.warn{background:var(--rose-soft);color:var(--rose-t)}
+.chip.ok{background:var(--g100);color:var(--ink)}
+.chip.live{background:var(--rose);color:var(--on-rose)}
+.chip.hi{background:var(--rose-soft);color:var(--rose-t)}
+
+/* empty */
+.empty{text-align:center;padding:40px 12px 30px}
+.empty .big{font-family:var(--disp);font-weight:700;font-size:26px}
+.empty p{color:var(--g500);max-width:340px;margin:10px auto 20px;font-size:14px}
+.pix-art{display:block;margin:0 auto 14px;image-rendering:pixelated}
+
+/* project detail */
+.phead{display:flex;align-items:flex-start;gap:10px;padding:18px 0 4px}
+.back,.icon-btn{
+  width:38px;height:38px;flex:none;display:grid;place-items:center;border:2px solid var(--ink);
+  background:var(--paper);border-radius:0;cursor:pointer;font-size:16px;line-height:1;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.back:active,.icon-btn:active{transform:translate(2px,2px);box-shadow:none}
+.ph-main{flex:1;min-width:0}
+.ph-main h2{font-size:24px}
+.hero{
+  background:var(--paper);border:2px solid var(--ink);border-radius:0;
+  box-shadow:var(--sh);padding:14px;margin-top:12px;position:relative;overflow:hidden;
+}
+.hero-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.hero-pct{font-family:var(--disp);font-size:40px;font-weight:700;line-height:1}
+.hero-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--g500)}
+.hero-meta .bad{color:var(--rose-t)}
+.hero-meta b{color:var(--ink)}
+.memphis{display:flex;justify-content:flex-end;margin-top:12px;opacity:.95}
+.memphis svg{display:block;max-width:100%}
+
+/* add task */
+.addtask{
+  background:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--sh-sm);
+  padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;
+}
+.addtask input[type=text],.addtask input:not([type]){width:100%;margin:0}
+.addtask .addrow{display:flex;gap:6px;align-items:center}
+.addtask .addrow select{flex:1;min-width:0}
+.addtask .addrow input[type=date]{flex:1;min-width:0;font-size:13px;padding:8px 6px}
+input,select,textarea{
+  width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:0;
+  background:var(--paper);color:var(--ink);font-size:15px;
+}
+input::placeholder,textarea::placeholder{color:var(--g500)}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--rose);outline-offset:-3px}
+
+/* groups */
+.group{
+  background:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--sh-sm);
+  padding:12px 14px;margin-bottom:16px;
+}
+.group.shipped{opacity:.72;box-shadow:2px 2px 0 var(--g500)}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gname{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-weight:700;font-size:18px}
+.vdot{width:11px;height:11px;background:var(--g300);border:2px solid var(--ink);display:inline-block;flex:none}
+.vdot.active{background:var(--rose)}
+.vdot.shipped{background:var(--ink)}
+.ggoal{color:var(--g500);font-size:13px;margin-top:5px}
+
+/* task rows */
+.tasks{margin-top:10px}
+.task{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-top:2px dashed var(--g300);cursor:pointer}
+.tasks .task:first-child{border-top:0}
+.cb{
+  width:24px;height:24px;flex:none;border-radius:0;border:2px solid var(--ink);background:var(--paper);
+  display:grid;place-items:center;cursor:pointer;padding:0;color:transparent;margin-top:1px;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.task.done .cb{background:var(--rose);color:var(--on-rose);border-color:var(--ink)}
+.task.done .cb:active{transform:translate(2px,2px);box-shadow:none}
+.cpy{
+  width:24px;height:24px;flex:none;border-radius:0;border:2px solid var(--ink);background:var(--paper);
+  display:grid;place-items:center;cursor:pointer;padding:0;color:var(--ink);margin-top:1px;font-size:12px;line-height:1;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.cpy:active{transform:translate(2px,2px);box-shadow:none}
+.cpy.ok{background:var(--rose);color:var(--on-rose)}
+.qrow{display:flex;align-items:flex-start;gap:8px;padding:8px 2px}
+.tmain{flex:1;min-width:0}
+.ttl{font-size:14px;font-weight:500;word-break:break-word}
+.task.done .ttl{color:var(--g500);text-decoration:line-through}
+.tmeta{display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:6px;vertical-align:middle}
+details.doneWrap{margin-top:8px;border-top:2px dashed var(--g300);padding-top:8px}
+details.doneWrap summary{cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--g500);font-weight:700;list-style:none}
+details.doneWrap summary::-webkit-details-marker{display:none}
+details.doneWrap summary:before{content:'> ';}
+details.doneWrap[open] summary:before{content:'v ';}
+
+/* version cards */
+.vcard{
+  background:var(--paper);border:2px solid var(--ink);border-radius:0;box-shadow:var(--sh-sm);
+  padding:12px 14px;margin-bottom:14px;
+}
+.vcard.shipped{opacity:.72;box-shadow:2px 2px 0 var(--g500)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vrow b{font-family:var(--disp);font-size:17px}
+.vgoal{color:var(--g500);font-size:13px;margin-top:5px}
+.vfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vactions{display:flex;gap:6px;flex-wrap:wrap}
+.pace{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.02em;color:var(--g500);margin-top:8px}
+
+/* summary lists */
+.list{display:flex;flex-direction:column;border:2px solid var(--ink);border-radius:0;overflow:hidden;background:var(--paper);box-shadow:var(--sh-sm)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-bottom:2px solid var(--ink);cursor:pointer}
+.srow:last-child{border-bottom:0}
+.srow .right{display:flex;align-items:center;gap:8px;flex:none}
+.chart{
+  display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:130px;padding:12px;
+  border:2px solid var(--ink);border-radius:0;background:var(--paper);box-shadow:var(--sh-sm);
+}
+.col{display:flex;flex-direction:column;align-items:center;height:100%;gap:5px}
+.col .bw{flex:1;width:100%;display:flex;align-items:flex-end;background:var(--g200);overflow:hidden}
+.col .bw i{display:block;width:100%;background:var(--rose);min-height:3px;background-image:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 7px)}
+.col span{font-size:9px;color:var(--g500);font-family:var(--mono)}
+.prow2{padding:11px 12px;border-bottom:2px solid var(--ink);cursor:pointer}
+.prow2:last-child{border-bottom:0}
+.prow2 .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.prow2 b{font-family:var(--disp);font-size:16px}
+.prow2 .bar{margin-top:8px;height:10px}
+
+/* history */
+.hlist{border:2px solid var(--ink);border-radius:0;background:var(--paper);overflow:hidden;box-shadow:var(--sh-sm)}
+.hrow{display:flex;gap:10px;padding:10px 12px;border-bottom:2px dashed var(--g300);align-items:baseline}
+.hrow:last-child{border-bottom:0}
+.htime{font-size:10.5px;color:var(--g500);flex:none;width:64px;white-space:nowrap;font-family:var(--mono)}
+.htext{flex:1;font-size:14px}
+.hproj{flex:none;font-size:10px;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);text-transform:uppercase;letter-spacing:.03em}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none}
+.modal.open{display:block}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);max-height:90vh;overflow:auto;
+  background:var(--paper);border:2px solid var(--ink);border-bottom:0;border-radius:0;
+  box-shadow:0 -6px 0 var(--ink);
+  padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));
+}
+@media (min-width:640px){
+  .sheet{bottom:auto;top:50%;transform:translateY(-50%);border-bottom:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.sheet-head h3{font-size:20px}
+.x{border:2px solid var(--ink);background:var(--paper);font-size:15px;cursor:pointer;padding:2px 7px;color:var(--ink);font-family:var(--mono);line-height:1.2}
+.x:active{background:var(--rose);color:var(--on-rose)}
+.sheet-body label{display:block;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g500);margin-top:14px}
+.sheet-body label input,.sheet-body label select,.sheet-body label textarea{margin-top:5px;font-weight:400;font-family:var(--font);font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtext{color:var(--g500);font-size:14px;margin:10px 0 0}
+.mfoot{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap}
+.mfoot.col{flex-direction:column;align-items:stretch}
+.mfoot .spacer{flex:1}
+.mfoot.col .btn{width:100%}
+.hbtns{display:flex;gap:8px;align-items:center}
+.exphead{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:15px;line-height:1.3}
+.exphead .expsep{color:var(--g500)}
+.jsonbox{font-family:var(--mono);font-size:11.5px;line-height:1.5;white-space:pre;overflow:auto;resize:vertical;margin-top:10px;background:var(--g100)}
+.ierr{color:var(--rose-t);font-size:12.5px;margin-top:8px;min-height:0;font-weight:600}
+.ierr:empty{display:none}
+.frow{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.frow input[type=file]{font-size:12px;padding:6px}
+.frow .hint{font-size:11.5px;color:var(--g500)}
+.danger-t{color:var(--rose-t);border-color:var(--ink)}
+/* ---------- brand / settings ---------- */
+.brand{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.brand:active{transform:translate(1px,1px)}
+.brand-txt{display:block}
+#gearSlot{display:block;flex:none}
+.pix-ink{fill:var(--ink)}.pix-rose{fill:var(--rose)}.pix-gray{fill:var(--g300)}
+.gear .pix-ink{fill:var(--rose)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 2px}
+.switch{position:relative;width:64px;height:32px;flex:none;border:2px solid var(--ink);background:var(--paper);cursor:pointer;padding:0;box-shadow:2px 2px 0 var(--ink)}
+.switch:active{transform:translate(2px,2px);box-shadow:none}
+.switch i{position:absolute;top:2px;left:2px;width:24px;height:24px;background:var(--ink);transition:left .12s steps(3,end)}
+.switch[aria-pressed="true"]{background:var(--rose)}
+.switch[aria-pressed="true"] i{left:34px;background:var(--on-rose)}
+.sheet-sec{border-top:3px solid var(--ink);margin-top:16px;padding-top:14px}
+.plist{border:2px solid var(--ink);box-shadow:var(--sh-sm);background:var(--paper);margin-top:10px}
+.sheet-body label.pitem{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border-bottom:2px dashed var(--g300);font-family:var(--font);font-size:14px;font-weight:400;text-transform:none;letter-spacing:0;line-height:1.3;color:var(--ink);cursor:pointer}
+.plist > .pitem:last-child{border-bottom:0}
+.sheet-body label.pitem input[type=checkbox]{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;margin:0;padding:0;border:2px solid var(--ink);background:var(--paper);box-shadow:2px 2px 0 var(--ink);cursor:pointer;position:relative}
+.sheet-body label.pitem input[type=checkbox]:checked{background:var(--rose)}
+.sheet-body label.pitem input[type=checkbox]:checked:after{content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;background:var(--on-rose)}
+.pitem b{font-family:var(--disp);font-size:16px;font-weight:700}
+#setImpMode{flex:1;min-width:150px;font-size:13px;padding:8px}
+#setExpHint{min-height:0;margin-top:8px;font-size:12px;color:var(--g500)}
+#setExpHint:empty{display:none}
+html[data-theme="dark"] .backdrop{background:rgba(0,0,0,.72)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="brand" id="brandBtn" type="button" aria-label="Settings" title="Settings">
+    <span class="brand-txt">
+      <span class="eyebrow mono">Project Planner</span>
+      <span class="ttl" id="barTitle">Plan &amp; ship</span>
+    </span>
+    <span id="gearSlot"></span>
+  </button>
+  <div class="motif">
+    <svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true">
+      <path d="M2 20 Q6 6 10 14 T18 12 T26 16" fill="none" style="stroke:var(--rose)" stroke-width="3" stroke-linecap="square"/>
+      <rect x="30" y="12" width="6" height="6" style="fill:var(--rose)"/>
+      <rect x="38" y="6" width="6" height="6" style="fill:var(--bar-fg)"/>
+      <rect x="30" y="20" width="6" height="6" style="fill:var(--bar-fg)"/>
+      <rect x="38" y="12" width="6" height="6" style="fill:var(--rose)" opacity=".55"/>
+    </svg>
+    <span class="sync" id="sync"></span>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<nav class="tabs" id="tabs">
+  <a href="#/" data-tab="projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projects</a>
+  <a href="#/summary" data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Summary</a>
+  <a href="#/history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>History</a>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="backdrop" data-act="close"></div>
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="modalTitle"></h3><button class="x" data-act="close" aria-label="Close">✕</button></div>
+    <div class="sheet-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- small helpers ---------- */
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+var uid = function(){ return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); };
+
+/* ---------- pixel + memphis decorations ---------- */
+function pixelArt(rows, cell, cls){
+  cell = cell || 6;
+  var w = rows[0].length * cell, h = rows.length * cell, out = '';
+  for(var y = 0; y < rows.length; y++){
+    for(var x = 0; x < rows[y].length; x++){
+      var c = rows[y][x];
+      if(c === '.') continue;
+      var f = c === 'X' ? 'pix-ink' : (c === 'R' ? 'pix-rose' : 'pix-gray');
+      out += '<rect class="' + f + '" x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + cell + '" height="' + cell + '"/>';
+    }
+  }
+  return '<svg class="pix-art' + (cls ? ' ' + cls : '') + '" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" aria-hidden="true">' + out + '</svg>';
+}
+
+var PIX_GEAR = [
+  '..X...X..',
+  '.XXX.XXX.',
+  '..XXXXX..',
+  'XXX.X.XXX',
+  '..XXXXX..',
+  '.XXX.XXX.',
+  '..X...X..'
+];
+
+var PIX_TROPHY = [
+  '.XXXXXXXXXX.',
+  '.XRRRRRRRRX.',
+  '.XXRXXXXRXX.',
+  '..XRRRRRRX..',
+  '..XRRRRRRX..',
+  '...XRRRRX...',
+  '....XXXX....',
+  '.....XX.....',
+  '....XXXX....',
+  '..XXXXXXXX..',
+  '.XGGGGGGGGX.',
+  '.XXXXXXXXXX.'
+];
+
+var PIX_CLIP = [
+  '....XXXX....',
+  '...XX..XX...',
+  '..XXXXXXXX..',
+  '..X......X..',
+  '..X.R....X..',
+  '..X.RR...X..',
+  '..X.RRR..X..',
+  '..X..RR..X..',
+  '..X...R..X..',
+  '..X......X..',
+  '..XXXXXXXX..',
+  '............'
+];
+
+var MEMPHIS = '<svg width="300" height="34" viewBox="0 0 300 34" aria-hidden="true">' +
+  '<path d="M2 24 Q10 6 18 18 T34 16 T50 22" fill="none" style="stroke:var(--ink)" stroke-width="3"/>' +
+  '<circle cx="74" cy="16" r="11" fill="none" style="stroke:var(--rose)" stroke-width="3"/>' +
+  '<path d="M104 28 L116 6 L128 28 Z" style="fill:var(--rose)"/>' +
+  '<path d="M140 4 L176 4 L176 30 L140 30 Z" fill="none" style="stroke:var(--ink)" stroke-width="3" stroke-dasharray="5 4"/>' +
+  '<rect x="190" y="8" width="6" height="6" style="fill:var(--ink)"/>' +
+  '<rect x="200" y="8" width="6" height="6" style="fill:var(--ink)"/>' +
+  '<rect x="190" y="18" width="6" height="6" style="fill:var(--rose)"/>' +
+  '<rect x="200" y="18" width="6" height="6" style="fill:var(--rose)"/>' +
+  '<path d="M220 28 L232 28 L232 4" fill="none" style="stroke:var(--ink)" stroke-width="3"/>' +
+  '<path d="M246 8 l6 -6 l6 6 l6 -6" fill="none" style="stroke:var(--rose)" stroke-width="3"/>' +
+  '<circle cx="286" cy="20" r="8" style="fill:var(--ink)"/>' +
+  '</svg>';
+var CHECK = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function todayStr(){ return ymd(new Date()); }
+function parseDate(s){ if(!s) return null; var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function daysTo(s){ if(!s) return null; var t = parseDate(todayStr()), x = parseDate(s); return Math.round((x - t) / 86400000); }
+function fmtDate(s){ if(!s) return ''; var d = parseDate(s); return d.toLocaleDateString(undefined, {day:'numeric', month:'short'}); }
+function relDay(s){
+  var n = daysTo(s); if(n === null) return '';
+  if(n === 0) return 'today';
+  if(n === 1) return 'tomorrow';
+  if(n === -1) return '1 day late';
+  if(n < 0) return (-n) + ' days late';
+  return 'in ' + n + ' days';
+}
+function shortDate(iso){ if(!iso) return ''; return fmtDate(ymd(new Date(iso))); }
+
+/* ---------- state ---------- */
+var S = { projects: [], versions: [], tasks: [], history: [], theme: 'light' };
+var curView = 'projects', curPid = null;
+var saveState = 'idle', saveTimer = null, confirmCb = null;
+
+function normalize(d){
+  d = d || {};
+  return {
+    projects: Array.isArray(d.projects) ? d.projects : [],
+    versions: Array.isArray(d.versions) ? d.versions : [],
+    tasks: Array.isArray(d.tasks) ? d.tasks : [],
+    history: Array.isArray(d.history) ? d.history : [],
+    theme: d.theme === 'dark' ? 'dark' : 'light',
+    savedAt: typeof d.savedAt === 'string' ? d.savedAt : ''
+  };
+}
+
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+}
+function toggleTheme(){
+  S.theme = (S.theme === 'dark') ? 'light' : 'dark';
+  applyTheme(S.theme);
+  try { localStorage.setItem('planner.theme', S.theme); } catch(e){}
+  save();
+  var sw = document.querySelector('[data-act="toggle-theme"]');
+  if(sw) sw.setAttribute('aria-pressed', S.theme === 'dark' ? 'true' : 'false');
+}
+
+function localState(){
+  try {
+    var ls = localStorage.getItem('planner.local');
+    return ls ? normalize(JSON.parse(ls)) : null;
+  } catch(e){ return null; }
+}
+
+function load(){
+  var local = localState();
+  var keepLocal = false;
+  return fetch('planner.json', { cache: 'no-store' }).then(function(r){
+    if(!r.ok) throw new Error('no file');
+    return r.json();
+  }).then(function(d){
+    var disk = normalize(d);
+    if(local && local.savedAt && local.savedAt > (disk.savedAt || '')){
+      /* this device has work newer than the file — keep it and write it back */
+      S = local;
+      keepLocal = true;
+    } else {
+      S = disk;
+    }
+    try { var lt = localStorage.getItem('planner.theme'); if(lt === 'dark' || lt === 'light') S.theme = lt; } catch(e){}
+    saveState = 'idle';
+  })
+  .catch(function(){
+    if(local) S = local;
+    saveState = 'idle';
+  }).then(function(){
+    applyTheme(S.theme); setSync();
+    if(keepLocal) push();
+  });
+}
+
+function save(){
+  S.savedAt = new Date().toISOString();
+  try { localStorage.setItem('planner.local', JSON.stringify(S)); } catch(e){}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(push, 300);
+}
+
+var pushTries = 0, pushTimer = null;
+
+function push(){
+  clearTimeout(pushTimer);
+  saveState = 'saving';
+  fetch('planner.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) })
+    .then(function(r){ if(!r.ok) throw new Error('put failed'); pushTries = 0; saveState = 'ok'; setSync(); })
+    .catch(function(){
+      saveState = 'fail'; setSync();
+      /* keep trying for a while; the copy on this device is newer than the file */
+      pushTries++;
+      if(pushTries <= 8) pushTimer = setTimeout(push, Math.min(1500 * pushTries, 8000));
+    });
+}
+
+function setSync(){
+  var el = document.getElementById('sync');
+  if(!el) return;
+  if(saveState === 'ok'){
+    el.textContent = 'Saved'; el.className = 'sync ok';
+    setTimeout(function(){ if(saveState === 'ok'){ el.textContent = ''; el.className = 'sync'; } }, 1500);
+  } else if(saveState === 'fail'){
+    el.textContent = 'Not saved to drive'; el.className = 'sync fail';
+  } else {
+    el.textContent = ''; el.className = 'sync';
+  }
+}
+
+/* ---------- data helpers ---------- */
+function log(kind, text, pid){
+  S.history.unshift({ at: new Date().toISOString(), kind: kind, text: text, projectId: pid || null });
+  if(S.history.length > 800) S.history.length = 800;
+}
+function progress(ts){
+  var total = ts.length, done = ts.filter(function(t){ return t.done; }).length;
+  return { total: total, done: done, pct: total ? Math.round(done * 100 / total) : 0 };
+}
+function pTasks(pid){ return S.tasks.filter(function(t){ return t.projectId === pid; }); }
+function vRank(v){ return v.status === 'active' ? 0 : (v.status === 'planned' ? 1 : 2); }
+function pVersions(pid){
+  return S.versions.filter(function(v){ return v.projectId === pid; }).sort(function(a, b){
+    var ra = vRank(a), rb = vRank(b);
+    if(ra !== rb) return ra - rb;
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+}
+function vTasks(vid){ return S.tasks.filter(function(t){ return t.versionId === vid; }); }
+function sortedProjects(){
+  return S.projects.slice().sort(function(a, b){
+    var sa = a.status === 'active' ? 0 : 1, sb = b.status === 'active' ? 0 : 1;
+    if(sa !== sb) return sa - sb;
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+}
+function sortOpen(ts){
+  return ts.slice().sort(function(a, b){
+    var ad = a.due ? 0 : 1, bd = b.due ? 0 : 1;
+    if(ad !== bd) return ad - bd;
+    if(a.due !== b.due) return String(a.due || '').localeCompare(String(b.due || ''));
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  });
+}
+function sortDone(ts){
+  return ts.slice().sort(function(a, b){ return String(b.doneAt || '').localeCompare(String(a.doneAt || '')); });
+}
+function findTask(id){ return S.tasks.find(function(t){ return t.id === id; }); }
+function findVersion(id){ return S.versions.find(function(v){ return v.id === id; }); }
+function findProject(id){ return S.projects.find(function(p){ return p.id === id; }); }
+function versionName(id){ if(!id) return 'Backlog'; var v = findVersion(id); return v ? v.name : 'Backlog'; }
+
+function nextVersionName(pid){
+  var vs = pVersions(pid), max = 0;
+  vs.forEach(function(v){
+    var m = /^v?\s*(\d+(?:\.\d+)?)/i.exec(v.name || '');
+    if(m){ var n = parseFloat(m[1]); if(n > max) max = n; }
+  });
+  var nxt = vs.length ? Math.floor(max) + 1 : 1;
+  return 'v' + nxt;
+}
+
+/* ---------- rendering ---------- */
+function render(view, pid){
+  curView = view; curPid = pid || null;
+  var app = document.getElementById('app');
+  var titleEl = document.getElementById('barTitle');
+  if(view === 'projects'){ app.innerHTML = renderProjects(); titleEl.textContent = 'Projects'; }
+  else if(view === 'project'){
+    app.innerHTML = renderProject(pid);
+    titleEl.textContent = 'Project';
+  }
+  else if(view === 'summary'){ app.innerHTML = renderSummary(); titleEl.textContent = 'Summary'; }
+  else { app.innerHTML = renderHistory(); titleEl.textContent = 'History'; }
+  document.querySelectorAll('#tabs a').forEach(function(a){
+    var k = a.dataset.tab;
+    var on = (k === view) || (k === 'projects' && view === 'project');
+    a.classList.toggle('on', on);
+  });
+  document.title = (titleEl.textContent || 'Projects') + ' · Project Planner';
+}
+
+function commit(){
+  save();
+  var y = window.scrollY;
+  render(curView, curPid);
+  window.scrollTo(0, y);
+}
+
+function chipFor(dateStr, done){
+  if(!dateStr) return '';
+  var d = daysTo(dateStr);
+  var c = done ? '' : (d < 0 ? 'bad' : (d <= 3 ? 'warn' : ''));
+  return '<span class="chip ' + c + '">' + fmtDate(dateStr) + '</span>';
+}
+
+/* ----- projects view ----- */
+function renderProjects(){
+  var ts = S.tasks;
+  var active = S.projects.filter(function(p){ return p.status === 'active'; }).length;
+  var done = ts.filter(function(t){ return t.done; }).length;
+  var overdue = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) < 0; }).length;
+  var soon = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) >= 0 && daysTo(t.due) <= 7; }).length;
+
+  var h = '<section class="stats">' +
+    '<div class="stat"><b>' + active + '</b><span>Active projects</span></div>' +
+    '<div class="stat"><b>' + done + '<i>/' + ts.length + '</i></b><span>Tasks done</span></div>' +
+    '<div class="stat ' + (soon ? 'warn' : '') + '"><b>' + soon + '</b><span>Due this week</span></div>' +
+    '<div class="stat ' + (overdue ? 'bad' : '') + '"><b>' + overdue + '</b><span>Overdue</span></div>' +
+  '</section>';
+
+  h += '<div class="sec-head"><h2>Projects</h2><div class="hbtns">' +
+       '<button class="btn ghost tiny" data-act="import-project" data-id="">Import</button>' +
+       '<button class="btn" data-act="new-project">+ New project</button></div></div>';
+
+  if(!S.projects.length){
+    h += '<div class="empty">' + pixelArt(PIX_TROPHY, 6) + '<div class="big">No projects yet</div>' +
+         '<p>Start with something you are building. Break v1 into tasks, set a target date for it, and tick things off as you go.</p>' +
+         '<button class="btn big" data-act="new-project">+ Start a project</button></div>';
+    return h;
+  }
+
+  h += '<div class="cards">';
+  sortedProjects().forEach(function(p){ h += projectCard(p); });
+  h += '</div>';
+  return h;
+}
+
+function projectCard(p){
+  var ts = pTasks(p.id), pg = progress(ts), vs = pVersions(p.id);
+  var cur = vs.find(function(v){ return v.status === 'active'; }) || vs.find(function(v){ return v.status === 'planned'; }) || null;
+  var overdue = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) < 0; }).length;
+
+  var html = '<a class="card proj" href="#/p/' + p.id + '">';
+  html += '<div class="prow"><div><div class="pname">' + esc(p.name) + '</div>' + (p.desc ? '<div class="pdesc">' + esc(p.desc) + '</div>' : '') + '</div>' +
+          '<div class="pct">' + pg.pct + '%</div></div>';
+  html += '<div class="bar"><i style="width:' + pg.pct + '%"></i></div>';
+  html += '<div class="pmeta">';
+  if(cur){
+    html += '<span class="chip ver">' + esc(cur.name) + '</span>';
+    if(cur.target) html += chipFor(cur.target, false) + '<span class="muted">' + relDay(cur.target) + '</span>';
+  } else if(vs.length){
+    html += '<span class="chip">All versions shipped</span>';
+  } else {
+    html += '<span class="chip">No version yet</span>';
+  }
+  html += '<span class="muted">' + pg.done + '/' + pg.total + ' tasks</span>';
+  if(overdue) html += '<span class="chip bad">' + overdue + ' overdue</span>';
+  if(p.status !== 'active') html += '<span class="chip">' + esc(p.status) + '</span>';
+  html += '</div></a>';
+  return html;
+}
+
+/* ----- project detail ----- */
+function renderProject(pid){
+  var p = findProject(pid);
+  if(!p){
+    return '<div class="empty"><div class="big">Project not found</div><p>It may have been deleted.</p>' +
+           '<button class="btn" data-act="go" data-href="#/">Back to projects</button></div>';
+  }
+  var ts = pTasks(pid), vs = pVersions(pid), pg = progress(ts);
+  var week = ts.filter(function(t){ return t.done && t.doneAt && (Date.now() - Date.parse(t.doneAt)) < 7 * 864e5; }).length;
+  var overdue = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) < 0; }).length;
+  var activeV = vs.find(function(v){ return v.status === 'active'; });
+
+  var h = '<div class="phead">' +
+    '<button class="back" data-act="go" data-href="#/" aria-label="Back">←</button>' +
+    '<div class="ph-main"><h2>' + esc(p.name) + '</h2>' + (p.desc ? '<div class="pdesc">' + esc(p.desc) + '</div>' : '') + '</div>' +
+    '<button class="icon-btn" data-act="edit-project" data-id="' + p.id + '" aria-label="Project settings">⋯</button>' +
+  '</div>';
+
+  h += '<section class="hero">' +
+    '<div class="hero-top"><span class="mono muted small">Overall progress</span><b class="hero-pct">' + pg.pct + '%</b></div>' +
+    '<div class="bar big"><i style="width:' + pg.pct + '%"></i></div>' +
+    '<div class="hero-meta">' +
+      '<span>' + pg.done + ' of ' + pg.total + ' done</span>' +
+      '<span>' + week + ' finished this week</span>' +
+      (overdue ? '<span class="bad">' + overdue + ' overdue</span>' : '') +
+      (activeV ? '<span>now: <b>' + esc(activeV.name) + '</b>' + (activeV.target ? ' · ' + relDay(activeV.target) : '') + '</span>' : '') +
+    '</div>' +
+    '<div class="memphis" aria-hidden="true">' + MEMPHIS + '</div>' +
+  '</section>';
+
+  /* checklist */
+  h += '<section class="sec"><div class="sec-head"><h3>Checklist</h3><span class="muted small">' + ts.length + ' tasks</span></div>';
+  h += addTaskForm(p, vs, activeV);
+
+  var any = false;
+  vs.forEach(function(v){
+    var vt = vTasks(v.id);
+    any = true;
+    h += versionGroup(v, vt);
+  });
+  var backlog = ts.filter(function(t){ return !t.versionId; });
+  if(backlog.length){
+    any = true;
+    h += backlogGroup(backlog);
+  }
+  if(!any){
+    h += '<div class="muted small pad">No versions or tasks yet — add a version first, then break it into tasks.</div>';
+  }
+  h += '</section>';
+
+  /* versions */
+  h += '<section class="sec"><div class="sec-head"><h3>Versions &amp; targets</h3>' +
+       '<button class="btn ghost tiny" data-act="new-version" data-id="' + p.id + '">+ Version</button></div>';
+  if(!vs.length){
+    h += '<div class="muted small pad">No versions yet. Add v1 with a target date to aim at.</div>';
+  } else {
+    vs.forEach(function(v){ h += versionCard(v); });
+  }
+  h += '</section>';
+
+  /* project activity */
+  var acts = S.history.filter(function(x){ return x.projectId === pid; }).slice(0, 8);
+  if(acts.length){
+    h += '<section class="sec"><div class="sec-head"><h3>Recent activity</h3></div><div class="hlist">';
+    acts.forEach(function(a){
+      var d = new Date(a.at);
+      h += '<div class="hrow"><span class="htime mono">' + fmtDate(ymd(d)) + '</span><span class="htext">' + esc(a.text) + '</span></div>';
+    });
+    h += '</div></section>';
+  }
+
+  h += '<div style="height:16px"></div>';
+  return h;
+}
+
+function addTaskForm(p, vs, activeV){
+  var opts = vs.filter(function(v){ return v.status !== 'shipped'; }).map(function(v){
+    return '<option value="' + v.id + '"' + (activeV && v.id === activeV.id ? ' selected' : '') + '>' + esc(v.name) + '</option>';
+  }).join('');
+  return '<form class="addtask" data-act="add-task" data-pid="' + p.id + '">' +
+    '<input id="nt" placeholder="Add a task…" autocomplete="off" maxlength="160">' +
+    '<div class="addrow">' +
+      '<select id="ntv"><option value="">Backlog</option>' + opts + '</select>' +
+      '<input id="ntd" type="date" aria-label="Due date">' +
+      '<button class="btn" type="submit" data-act="add-task">Add</button>' +
+    '</div>' +
+  '</form>';
+}
+
+function taskRow(t){
+  var due = '';
+  if(t.due){
+    var d = daysTo(t.due);
+    var c = t.done ? '' : (d < 0 ? 'bad' : (d <= 2 ? 'warn' : ''));
+    due = '<span class="chip ' + c + '">' + fmtDate(t.due) + (t.done ? '' : ' · ' + relDay(t.due)) + '</span>';
+  }
+  var pri = (!t.done && t.priority === 'high') ? '<span class="chip hi">high</span>' : '';
+  var doneChip = (t.done && t.doneAt) ? '<span class="chip">' + shortDate(t.doneAt) + '</span>' : '';
+  return '<div class="task' + (t.done ? ' done' : '') + '" data-act="edit-task" data-id="' + t.id + '">' +
+    '<button class="cb" data-act="toggle-task" data-id="' + t.id + '" aria-label="Toggle task">' + CHECK + '</button>' +
+    '<div class="tmain"><span class="ttl">' + esc(t.title) + '</span>' +
+    ((!t.done && (due || pri)) || doneChip ? '<span class="tmeta">' + (t.done ? doneChip : due + pri) + '</span>' : '') +
+    '</div>' +
+    '<button class="cpy" type="button" data-act="copy-task" data-id="' + t.id + '" title="Copy task title" aria-label="Copy task title">' + CPY + '</button></div>';
+}
+
+function versionGroup(v, tasks){
+  var pg = progress(tasks);
+  var openTs = tasks.filter(function(t){ return !t.done; });
+  var doneTs = sortDone(tasks.filter(function(t){ return t.done; }));
+  var statusChip = '';
+  if(v.status === 'shipped') statusChip = '<span class="chip ok">Shipped' + (v.shippedAt ? ' ' + shortDate(v.shippedAt) : '') + '</span>';
+  else if(v.target){
+    var d = daysTo(v.target);
+    statusChip = '<span class="chip ' + (d < 0 ? 'bad' : (d <= 3 ? 'warn' : '')) + '">' + fmtDate(v.target) + ' · ' + relDay(v.target) + '</span>';
+  }
+  var html = '<div class="group' + (v.status === 'shipped' ? ' shipped' : '') + '">' +
+    '<div class="ghead">' +
+      '<div class="gname"><span class="vdot ' + v.status + '"></span>' + esc(v.name) + ' <span class="muted small">' + pg.done + '/' + pg.total + '</span></div>' +
+      '<div>' + statusChip + '</div>' +
+    '</div>' +
+    (v.goal ? '<div class="ggoal">' + esc(v.goal) + '</div>' : '') +
+    '<div class="bar thin"><i style="width:' + pg.pct + '%"></i></div>' +
+    '<div class="tasks">';
+  sortOpen(openTs).forEach(function(t){ html += taskRow(t); });
+  if(doneTs.length){
+    html += '<details class="doneWrap"' + (openTs.length ? '' : ' open') + '><summary>' + doneTs.length + ' done</summary>';
+    doneTs.forEach(function(t){ html += taskRow(t); });
+    html += '</details>';
+  }
+  if(!tasks.length) html += '<div class="muted small pad">No tasks yet — add one above.</div>';
+  html += '</div></div>';
+  return html;
+}
+
+function backlogGroup(backlog){
+  var openTs = backlog.filter(function(t){ return !t.done; });
+  var doneTs = sortDone(backlog.filter(function(t){ return t.done; }));
+  var html = '<div class="group"><div class="ghead"><div class="gname"><span class="vdot"></span>Backlog <span class="muted small">' + backlog.length + '</span></div>' +
+             '<span class="muted small">not in a version</span></div><div class="tasks">';
+  sortOpen(openTs).forEach(function(t){ html += taskRow(t); });
+  if(doneTs.length){
+    html += '<details class="doneWrap"' + (openTs.length ? '' : ' open') + '><summary>' + doneTs.length + ' done</summary>';
+    doneTs.forEach(function(t){ html += taskRow(t); });
+    html += '</details>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function versionCard(v){
+  var ts = vTasks(v.id), pg = progress(ts);
+  var d = v.target ? daysTo(v.target) : null;
+  var remaining = pg.total - pg.done;
+
+  var statusChip = v.status === 'shipped' ? '<span class="chip ok">Shipped</span>'
+    : v.status === 'active' ? '<span class="chip live">Active</span>'
+    : '<span class="chip">Planned</span>';
+
+  var targetHtml = '';
+  if(v.status !== 'shipped' && v.target){
+    var cls = d < 0 ? 'bad' : (d <= 3 ? 'warn' : '');
+    targetHtml = '<span class="chip ' + cls + '">' + fmtDate(v.target) + ' · ' + relDay(v.target) + '</span>';
+  }
+
+  var pace = '';
+  if(v.status !== 'shipped' && v.target && remaining > 0){
+    if(d < 0) pace = remaining + ' task' + (remaining === 1 ? '' : 's') + ' left · ' + (-d) + ' day' + (d === -1 ? '' : 's') + ' past target';
+    else if(d === 0) pace = remaining + ' task' + (remaining === 1 ? '' : 's') + ' left · due today';
+    else {
+      var per = remaining / (d + 1);
+      pace = remaining + ' task' + (remaining === 1 ? '' : 's') + ' left · ' + d + ' day' + (d === 1 ? '' : 's') + ' to go' + (per >= 0.2 ? ' · about ' + per.toFixed(1) + '/day' : '');
+    }
+  }
+
+  var html = '<div class="vcard' + (v.status === 'shipped' ? ' shipped' : '') + '">' +
+    '<div class="vrow"><div><b>' + esc(v.name) + '</b> ' + statusChip + '</div><div>' + targetHtml + '</div></div>' +
+    (v.goal ? '<div class="vgoal">' + esc(v.goal) + '</div>' : '') +
+    '<div class="bar thin"><i style="width:' + pg.pct + '%"></i></div>' +
+    (pace ? '<div class="pace">' + pace + '</div>' : '') +
+    '<div class="vfoot"><span class="muted small">' + pg.done + '/' + pg.total + ' tasks · ' + pg.pct + '%</span><div class="vactions">' +
+      (v.status === 'planned' ? '<button class="btn tiny" data-act="activate-version" data-id="' + v.id + '">Set active</button>' : '') +
+      (v.status !== 'shipped' ? '<button class="btn tiny ghost" data-act="ship-version" data-id="' + v.id + '">Ship</button>' : '') +
+      '<button class="btn tiny ghost" data-act="export-vmd" data-id="' + v.id + '" title="Export this checklist as Markdown">MD ↓</button>' +
+      '<button class="btn tiny ghost" data-act="edit-version" data-id="' + v.id + '">Edit</button>' +
+    '</div></div></div>';
+  return html;
+}
+
+/* ----- summary ----- */
+function chart14(){
+  var days = [], now = new Date();
+  for(var i = 13; i >= 0; i--) days.push(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
+  var counts = days.map(function(d){
+    var key = ymd(d);
+    return S.tasks.filter(function(t){ return t.done && t.doneAt && ymd(new Date(t.doneAt)) === key; }).length;
+  });
+  var max = Math.max.apply(null, counts.concat([1]));
+  var html = '<div class="chart">';
+  days.forEach(function(d, i){
+    var pct = Math.round(counts[i] / max * 100);
+    html += '<div class="col" title="' + counts[i] + ' done"><div class="bw"><i style="height:' + pct + '%"></i></div><span>' + d.getDate() + '</span></div>';
+  });
+  return html + '</div>';
+}
+
+function renderSummary(){
+  var ts = S.tasks, now = Date.now();
+  var total = ts.length, done = ts.filter(function(t){ return t.done; }).length;
+  var week = ts.filter(function(t){ return t.done && t.doneAt && (now - Date.parse(t.doneAt)) < 7 * 864e5; }).length;
+  var overdue = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) < 0; }).length;
+  var pct = total ? Math.round(done * 100 / total) : 0;
+
+  var h = '<section class="stats">' +
+    '<div class="stat"><b>' + pct + '%</b><span>Overall done</span></div>' +
+    '<div class="stat"><b>' + done + '<i>/' + total + '</i></b><span>Tasks finished</span></div>' +
+    '<div class="stat"><b>' + week + '</b><span>This week</span></div>' +
+    '<div class="stat ' + (overdue ? 'bad' : '') + '"><b>' + overdue + '</b><span>Overdue</span></div>' +
+  '</section>';
+
+  h += '<section class="sec"><div class="sec-head"><h3>Last 14 days</h3><span class="muted small">tasks finished</span></div>' + chart14() + '</section>';
+
+  /* due soon */
+  var due = ts.filter(function(t){ return !t.done && t.due && daysTo(t.due) <= 7; })
+              .sort(function(a, b){ return String(a.due).localeCompare(String(b.due)); });
+  h += '<section class="sec"><div class="sec-head"><h3>Due soon</h3><span class="muted small">next 7 days + overdue</span></div>';
+  if(!due.length){
+    h += '<div class="muted small pad">Nothing due in the next week.</div>';
+  } else {
+    h += '<div class="list">';
+    due.slice(0, 15).forEach(function(t){
+      var p = findProject(t.projectId);
+      var d = daysTo(t.due);
+      h += '<div class="task" style="padding:10px 12px" data-act="edit-task" data-id="' + t.id + '">' +
+        '<button class="cb" data-act="toggle-task" data-id="' + t.id + '" aria-label="Toggle task">' + CHECK + '</button>' +
+        '<div class="tmain"><span class="ttl">' + esc(t.title) + '</span>' +
+        '<div class="tmeta" style="margin-left:0;margin-top:4px">' +
+          '<span class="chip ' + (d < 0 ? 'bad' : (d <= 2 ? 'warn' : '')) + '">' + fmtDate(t.due) + ' · ' + relDay(t.due) + '</span>' +
+          '<span class="chip">' + (p ? esc(p.name) : '') + ' · ' + esc(versionName(t.versionId)) + '</span>' +
+        '</div></div>' +
+        '<button class="cpy" type="button" data-act="copy-task" data-id="' + t.id + '" title="Copy task title" aria-label="Copy task title">' + CPY + '</button></div>';
+    });
+    h += '</div>';
+  }
+  h += '</section>';
+
+  /* targets ahead */
+  var targets = S.versions.filter(function(v){ return v.status !== 'shipped' && v.target; })
+    .sort(function(a, b){ return String(a.target).localeCompare(String(b.target)); });
+  h += '<section class="sec"><div class="sec-head"><h3>Targets ahead</h3><span class="muted small">version deadlines</span></div>';
+  if(!targets.length){
+    h += '<div class="muted small pad">No version targets with dates yet.</div>';
+  } else {
+    h += '<div class="list">';
+    targets.forEach(function(v){
+      var p = findProject(v.projectId), vp = progress(vTasks(v.id)), d = daysTo(v.target);
+      h += '<div class="srow" data-act="go" data-href="#/p/' + v.projectId + '">' +
+        '<div><b>' + esc(v.name) + '</b> <span class="muted small">' + (p ? esc(p.name) : '') + '</span>' +
+        '<div class="muted small">' + vp.done + '/' + vp.total + ' tasks · ' + vp.pct + '%</div></div>' +
+        '<div class="right"><span class="chip ' + (d < 0 ? 'bad' : (d <= 3 ? 'warn' : '')) + '">' + fmtDate(v.target) + ' · ' + relDay(v.target) + '</span></div>' +
+      '</div>';
+    });
+    h += '</div>';
+  }
+  h += '</section>';
+
+  /* per project */
+  if(S.projects.length){
+    h += '<section class="sec"><div class="sec-head"><h3>By project</h3></div><div class="list">';
+    sortedProjects().forEach(function(p){
+      var pg = progress(pTasks(p.id));
+      h += '<div class="prow2" data-act="go" data-href="#/p/' + p.id + '">' +
+        '<div class="top"><b>' + esc(p.name) + '</b><span class="muted small">' + pg.done + '/' + pg.total + ' · ' + pg.pct + '%</span></div>' +
+        '<div class="bar"><i style="width:' + pg.pct + '%"></i></div></div>';
+    });
+    h += '</div></section>';
+  }
+
+  h += '<div style="height:16px"></div>';
+  return h;
+}
+
+/* ----- history ----- */
+function renderHistory(){
+  if(!S.history.length){
+    return '<div class="empty">' + pixelArt(PIX_CLIP, 6) + '<div class="big">No history yet</div><p>Everything you finish, ship or change will show up here.</p></div>';
+  }
+  var groups = new Map();
+  S.history.forEach(function(h){
+    var key = ymd(new Date(h.at));
+    if(!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(h);
+  });
+  var html = '', yesterday = ymd(new Date(Date.now() - 864e5)), today = todayStr();
+  groups.forEach(function(items, key){
+    var d = parseDate(key);
+    var label = key === today ? 'Today' : (key === yesterday ? 'Yesterday'
+      : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+    html += '<section class="sec"><div class="sec-head"><h3>' + label + '</h3><span class="muted small">' + items.length + '</span></div><div class="hlist">';
+    items.forEach(function(i){
+      var t = new Date(i.at);
+      var tm = t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      var p = i.projectId ? findProject(i.projectId) : null;
+      html += '<div class="hrow"><span class="htime mono">' + tm + '</span><span class="htext">' + esc(i.text) + '</span>' +
+              (p ? '<span class="hproj muted small">' + esc(p.name) + '</span>' : '') + '</div>';
+    });
+    html += '</div></section>';
+  });
+  return html + '<div style="height:16px"></div>';
+}
+
+/* ---------- modal ---------- */
+function modal(title, bodyHtml){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modal').classList.add('open');
+  var first = $('#modalBody input, #modalBody textarea');
+  setTimeout(function(){
+    if(first){ try { first.focus({ preventScroll: true }); } catch(e){ try { first.focus(); } catch(e2){} } }
+    var sh = document.querySelector('.sheet'); if(sh) sh.scrollTop = 0;
+  }, 60);
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('modalBody').innerHTML = '';
+  confirmCb = null;
+}
+function askConfirm(title, text, btnText, cb){
+  modal(title, '<p class="mtext">' + esc(text) + '</p>' +
+    '<div class="mfoot"><button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+    '<button type="button" class="btn danger" data-act="confirm-yes">' + esc(btnText) + '</button></div>');
+  confirmCb = cb;
+}
+
+/* ---------- actions ---------- */
+function openNewProject(){
+  modal('New project', '<form id="mform">' +
+    '<label>Project name<input id="fName" placeholder="e.g. Smart Attendance" maxlength="80"></label>' +
+    '<label>One-line description<input id="fDesc" placeholder="What is it?" maxlength="140"></label>' +
+    '<div class="two">' +
+      '<label>First version<input id="fVer" value="v1" maxlength="30"></label>' +
+      '<label>Target date<input id="fTarget" type="date"></label>' +
+    '</div>' +
+    '<div class="mfoot"><button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+    '<button type="submit" class="btn" data-act="create-project">Create project</button></div>' +
+  '</form>');
+}
+
+function createProject(){
+  var nameEl = $('#fName');
+  var name = nameEl.value.trim();
+  if(!name){ nameEl.focus(); return; }
+  var desc = $('#fDesc').value.trim();
+  var ver = $('#fVer').value.trim();
+  var target = $('#fTarget').value || '';
+  var pid = uid();
+  var now = new Date().toISOString();
+  S.projects.push({ id: pid, name: name, desc: desc, status: 'active', createdAt: now });
+  log('project', 'Started project “' + name + '”', pid);
+  if(ver){
+    S.versions.push({ id: uid(), projectId: pid, name: ver, goal: '', target: target, status: 'active', createdAt: now, shippedAt: null });
+    log('version', 'Set target for ' + ver + (target ? ' — ' + fmtDate(target) : ''), pid);
+  }
+  closeModal();
+  save();
+  navigate('#/p/' + pid);
+}
+
+function openEditProject(id){
+  var p = findProject(id); if(!p) return;
+  modal('Project settings', '<form id="mform">' +
+    '<label>Project name<input id="fName" value="' + esc(p.name) + '" maxlength="80"></label>' +
+    '<label>Description<input id="fDesc" value="' + esc(p.desc || '') + '" maxlength="140"></label>' +
+    '<label>Status<select id="fStatus">' +
+      '<option value="active"' + (p.status === 'active' ? ' selected' : '') + '>Active</option>' +
+      '<option value="paused"' + (p.status === 'paused' ? ' selected' : '') + '>Paused</option>' +
+      '<option value="done"' + (p.status === 'done' ? ' selected' : '') + '>Done</option>' +
+    '</select></label>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost danger-t" data-act="delete-project" data-id="' + p.id + '">Delete</button>' +
+      '<button type="button" class="btn ghost" data-act="export-project" data-id="' + p.id + '">Export JSON</button>' +
+      '<button type="button" class="btn ghost" data-act="download-md" data-id="' + p.id + '">Export .md</button>' +
+      '<button type="button" class="btn ghost" data-act="import-project" data-id="' + p.id + '">Import JSON</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+      '<button type="submit" class="btn" data-act="save-project" data-id="' + p.id + '">Save</button>' +
+    '</div></form>');
+}
+
+function saveEditProject(id){
+  var p = findProject(id); if(!p) return;
+  var name = $('#fName').value.trim(); if(!name){ $('#fName').focus(); return; }
+  p.name = name;
+  p.desc = $('#fDesc').value.trim();
+  p.status = $('#fStatus').value;
+  closeModal(); save(); render(curView, curPid);
+}
+
+function deleteProject(id){
+  var p = findProject(id); if(!p) return;
+  askConfirm('Delete project', 'Delete “' + p.name + '” with all its versions, tasks and history? This cannot be undone.', 'Delete', function(){
+    S.projects = S.projects.filter(function(x){ return x.id !== id; });
+    S.versions = S.versions.filter(function(x){ return x.projectId !== id; });
+    S.tasks = S.tasks.filter(function(x){ return x.projectId !== id; });
+    S.history = S.history.filter(function(x){ return x.projectId !== id; });
+    save();
+    navigate('#/');
+  });
+}
+
+/* versions */
+function openNewVersion(pid){
+  modal('New version', '<form id="mform">' +
+    '<label>Version name<input id="fVName" value="' + esc(nextVersionName(pid)) + '" maxlength="30"></label>' +
+    '<label>Goal for this version<input id="fVGoal" placeholder="What does this version do?" maxlength="200"></label>' +
+    '<label>Target date<input id="fVTarget" type="date"></label>' +
+    '<div class="mfoot"><button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+    '<button type="submit" class="btn" data-act="create-version" data-id="' + pid + '">Add version</button></div>' +
+  '</form>');
+}
+
+function createVersion(pid){
+  var nameEl = $('#fVName');
+  var name = nameEl.value.trim(); if(!name){ nameEl.focus(); return; }
+  var goal = $('#fVGoal').value.trim();
+  var target = $('#fVTarget').value || '';
+  var hasActive = pVersions(pid).some(function(v){ return v.status === 'active'; });
+  S.versions.push({ id: uid(), projectId: pid, name: name, goal: goal, target: target, status: hasActive ? 'planned' : 'active', createdAt: new Date().toISOString(), shippedAt: null });
+  log('version', 'Planned ' + name + (target ? ' for ' + fmtDate(target) : ''), pid);
+  closeModal(); save(); render(curView, curPid);
+}
+
+function openEditVersion(id){
+  var v = findVersion(id); if(!v) return;
+  modal('Edit ' + v.name, '<form id="mform">' +
+    '<label>Name<input id="fVName" value="' + esc(v.name) + '" maxlength="30"></label>' +
+    '<label>Goal<textarea id="fVGoal" rows="2" maxlength="300">' + esc(v.goal || '') + '</textarea></label>' +
+    '<div class="two">' +
+      '<label>Target date<input id="fVTarget" type="date" value="' + (v.target || '') + '"></label>' +
+      '<label>Status<select id="fVStatus">' +
+        '<option value="planned"' + (v.status === 'planned' ? ' selected' : '') + '>Planned</option>' +
+        '<option value="active"' + (v.status === 'active' ? ' selected' : '') + '>Active</option>' +
+        '<option value="shipped"' + (v.status === 'shipped' ? ' selected' : '') + '>Shipped</option>' +
+      '</select></label>' +
+    '</div>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost danger-t" data-act="delete-version" data-id="' + v.id + '">Delete</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+      '<button type="submit" class="btn" data-act="save-version" data-id="' + v.id + '">Save</button>' +
+    '</div></form>');
+}
+
+function saveEditVersion(id){
+  var v = findVersion(id); if(!v) return;
+  var name = $('#fVName').value.trim(); if(!name){ $('#fVName').focus(); return; }
+  v.name = name;
+  v.goal = $('#fVGoal').value.trim();
+  v.target = $('#fVTarget').value || '';
+  var st = $('#fVStatus').value;
+  if(st !== v.status){
+    v.status = st;
+    if(st === 'shipped' && !v.shippedAt) v.shippedAt = new Date().toISOString();
+    if(st !== 'shipped') v.shippedAt = null;
+    log('version', name + ' marked ' + st, v.projectId);
+  }
+  closeModal(); save(); render(curView, curPid);
+}
+
+function deleteVersion(id){
+  var v = findVersion(id); if(!v) return;
+  var count = vTasks(v.id).length;
+  var msg = count ? 'Delete ' + v.name + '? Its ' + count + ' task' + (count === 1 ? '' : 's') + ' will move to Backlog.' : 'Delete ' + v.name + '?';
+  askConfirm('Delete version', msg, 'Delete', function(){
+    S.tasks.forEach(function(t){ if(t.versionId === id) t.versionId = null; });
+    S.versions = S.versions.filter(function(x){ return x.id !== id; });
+    log('version', 'Deleted version ' + v.name, v.projectId);
+    save(); render(curView, curPid);
+  });
+}
+
+function activateVersion(id){
+  var v = findVersion(id); if(!v) return;
+  pVersions(v.projectId).forEach(function(x){ if(x.status === 'active') x.status = 'planned'; });
+  v.status = 'active';
+  log('version', v.name + ' is now the active version', v.projectId);
+  commit();
+}
+
+function openShip(id){
+  var v = findVersion(id); if(!v) return;
+  var open = vTasks(v.id).filter(function(t){ return !t.done; });
+  var next = S.versions.find(function(x){ return x.projectId === v.projectId && x.status === 'planned' && x.id !== v.id; });
+  var text = open.length
+    ? open.length + ' task' + (open.length === 1 ? '' : 's') + ' still open. Shipping marks ' + esc(v.name) + ' as done' + (next ? ' and makes ' + esc(next.name) + ' active.' : '.')
+    : 'All tasks done — nice. Shipping marks ' + esc(v.name) + ' as done' + (next ? ' and makes ' + esc(next.name) + ' active.' : '.');
+  var body = '<p class="mtext">' + text + '</p><div class="mfoot col">';
+  if(open.length && next) body += '<button type="button" class="btn" data-act="do-ship" data-id="' + v.id + '" data-mode="next">Ship &amp; move open tasks to ' + esc(next.name) + '</button>';
+  if(open.length) body += '<button type="button" class="btn ' + (next ? 'ghost' : '') + '" data-act="do-ship" data-id="' + v.id + '" data-mode="backlog">Ship &amp; move open tasks to Backlog</button>';
+  body += '<button type="button" class="btn ' + (open.length ? 'ghost' : '') + '" data-act="do-ship" data-id="' + v.id + '" data-mode="keep">Ship ' + esc(v.name) + '</button>';
+  body += '<button type="button" class="btn ghost" data-act="close">Cancel</button></div>';
+  modal('Ship ' + v.name + '?', body);
+}
+
+function shipVersion(id, mode){
+  var v = findVersion(id); if(!v) return;
+  var open = vTasks(v.id).filter(function(t){ return !t.done; });
+  var next = S.versions.find(function(x){ return x.projectId === v.projectId && x.status === 'planned' && x.id !== v.id; });
+  v.status = 'shipped';
+  v.shippedAt = new Date().toISOString();
+  if(mode === 'next' && next && open.length){
+    open.forEach(function(t){ t.versionId = next.id; });
+    log('task', 'Moved ' + open.length + ' open task' + (open.length === 1 ? '' : 's') + ' to ' + next.name, v.projectId);
+  } else if(mode === 'backlog' && open.length){
+    open.forEach(function(t){ t.versionId = null; });
+    log('task', 'Moved ' + open.length + ' open task' + (open.length === 1 ? '' : 's') + ' to Backlog', v.projectId);
+  }
+  if(next && next.status === 'planned') next.status = 'active';
+  log('ship', 'Shipped ' + v.name, v.projectId);
+  closeModal(); commit();
+}
+
+/* tasks */
+function addTaskFromForm(form){
+  var input = $('#nt', form);
+  var title = input.value.trim();
+  if(!title){ input.focus(); return; }
+  var vid = $('#ntv', form).value || null;
+  var due = $('#ntd', form).value || '';
+  var pid = form.dataset.pid;
+  S.tasks.push({ id: uid(), projectId: pid, versionId: vid, title: title, done: false, doneAt: null, due: due, priority: 'normal', createdAt: new Date().toISOString() });
+  log('task', 'Added task “' + title + '”' + (vid ? ' to ' + versionName(vid) : ' to Backlog'), pid);
+  save();
+  var y = window.scrollY;
+  render(curView, curPid);
+  var nf = document.querySelector('.addtask');
+  if(nf){
+    $('#ntv', nf).value = vid || '';
+    $('#ntd', nf).value = due;
+    var ni = $('#nt', nf);
+    ni.focus();
+  }
+  window.scrollTo(0, y);
+}
+
+var CPY = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="9" y="9" width="11" height="11"/><path d="M5 15H4V4h11v1"/></svg>';
+function copyText(text, onOk){
+  function ok(){ if(onOk) onOk(); }
+  function fallback(){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var done = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(done) ok();
+    } catch(e){}
+  }
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  } catch(e){ fallback(); }
+}
+
+function copyTask(id, btn){
+  var t = findTask(id); if(!t) return;
+  copyText(t.title, function(){
+    if(btn){ btn.classList.add('ok'); btn.innerHTML = '&#10003;'; setTimeout(function(){ btn.classList.remove('ok'); btn.innerHTML = CPY; }, 1200); }
+  });
+}
+
+function toggleTask(id){
+  var t = findTask(id); if(!t) return;
+  t.done = !t.done;
+  t.doneAt = t.done ? new Date().toISOString() : null;
+  if(t.done) copyText(t.title, null);
+  log('task', (t.done ? 'Finished “' : 'Reopened “') + t.title + '” · ' + versionName(t.versionId), t.projectId);
+  commit();
+}
+
+function openEditTask(id){
+  var t = findTask(id); if(!t) return;
+  var vs = pVersions(t.projectId);
+  var opts = '<option value="">Backlog (no version)</option>' + vs.map(function(v){
+    return '<option value="' + v.id + '"' + (v.id === t.versionId ? ' selected' : '') + '>' + esc(v.name) + (v.status === 'shipped' ? ' (shipped)' : '') + '</option>';
+  }).join('');
+  modal('Task', '<form id="mform">' +
+    '<label>Title<input id="fTitle" value="' + esc(t.title) + '" maxlength="160"></label>' +
+    '<label>Version<select id="fVer">' + opts + '</select></label>' +
+    '<div class="two">' +
+      '<label>Due date<input id="fDue" type="date" value="' + (t.due || '') + '"></label>' +
+      '<label>Priority<select id="fPri">' +
+        '<option value="low"' + (t.priority === 'low' ? ' selected' : '') + '>Low</option>' +
+        '<option value="normal"' + ((!t.priority || t.priority === 'normal') ? ' selected' : '') + '>Normal</option>' +
+        '<option value="high"' + (t.priority === 'high' ? ' selected' : '') + '>High</option>' +
+      '</select></label>' +
+    '</div>' +
+    '<p class="mtext small">Created ' + shortDate(t.createdAt) + (t.done && t.doneAt ? ' · done ' + shortDate(t.doneAt) : '') + '</p>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost danger-t" data-act="delete-task" data-id="' + t.id + '">Delete</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+      '<button type="submit" class="btn" data-act="save-task" data-id="' + t.id + '">Save</button>' +
+    '</div></form>');
+}
+
+function saveEditTask(id){
+  var t = findTask(id); if(!t) return;
+  var titleEl = $('#fTitle');
+  var title = titleEl.value.trim(); if(!title){ titleEl.focus(); return; }
+  t.title = title;
+  var nv = $('#fVer').value || null;
+  if(nv !== t.versionId){
+    t.versionId = nv;
+    log('task', 'Moved “' + title + '” to ' + versionName(nv), t.projectId);
+  }
+  t.due = $('#fDue').value || '';
+  t.priority = $('#fPri').value;
+  closeModal(); commit();
+}
+
+function deleteTask(id){
+  var t = findTask(id); if(!t) return;
+  askConfirm('Delete task', 'Delete “' + t.title + '”?', 'Delete', function(){
+    S.tasks = S.tasks.filter(function(x){ return x.id !== id; });
+    log('task', 'Deleted task “' + t.title + '”', t.projectId);
+    save(); render(curView, curPid);
+  });
+}
+
+/* ---------- export & import (JSON) ---------- */
+var expText = '';
+
+function taskExport(t){
+  var o = { title: t.title };
+  if(t.due) o.due = t.due;
+  if(t.priority && t.priority !== 'normal') o.priority = t.priority;
+  if(t.done){ o.done = true; if(t.doneAt) o.doneAt = t.doneAt; }
+  return o;
+}
+
+function projectExport(pid){
+  var p = findProject(pid);
+  var o = { name: p.name, desc: p.desc || '', status: p.status, versions: [] };
+  pVersions(pid).forEach(function(v){
+    var vo = { name: v.name, goal: v.goal || '', target: v.target || '', status: v.status };
+    if(v.shippedAt) vo.shippedAt = v.shippedAt;
+    vo.tasks = vTasks(v.id).map(taskExport);
+    o.versions.push(vo);
+  });
+  var backlog = S.tasks.filter(function(t){ return t.projectId === pid && !t.versionId; }).map(taskExport);
+  if(backlog.length) o.backlog = backlog;
+  return o;
+}
+
+function openExportProject(pid){
+  var p = findProject(pid); if(!p) return;
+  expText = JSON.stringify(projectExport(pid), null, 2);
+  modal('Export ' + p.name,
+    '<p class="mtext">The whole project in one file — versions, targets, checklist and backlog. Copy it or download it, then hand it back to me to edit or extend.</p>' +
+    '<textarea id="expBox" class="jsonbox" rows="14" readonly spellcheck="false">' + esc(expText) + '</textarea>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost" data-act="download-json" data-id="' + p.id + '">Download .json</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-act="close">Close</button>' +
+      '<button type="button" class="btn" data-act="copy-json">Copy JSON</button>' +
+    '</div>');
+}
+
+function copyJson(){
+  var box = document.getElementById('expBox');
+  var text = box ? box.value : expText;
+  function ok(){ var b = document.querySelector('[data-act="copy-json"]'); if(b){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy JSON'; }, 1600); } }
+  function fallback(){
+    try {
+      if(box){ box.focus(); box.select(); box.setSelectionRange(0, text.length); }
+      if(document.execCommand('copy')) ok();
+    } catch(e){}
+  }
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else fallback();
+  } catch(e){ fallback(); }
+}
+
+function downloadJson(pid){
+  var p = findProject(pid); if(!p) return;
+  var text = JSON.stringify(projectExport(pid), null, 2);
+  var name = (p.name || 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, ' ') + '.json';
+  try {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 1500);
+    var b = document.querySelector('[data-act="download-json"]');
+    if(b){ b.textContent = 'If nothing saved, use Copy'; }
+  } catch(e){
+    copyJson();
+  }
+}
+
+function openImportProject(pid){
+  var p = pid ? findProject(pid) : null;
+  modal(p ? 'Import into ' + p.name : 'Import project',
+    '<p class="mtext">Paste the project JSON below (or pick a .json file). Same shape as Export.</p>' +
+    '<div class="frow"><input type="file" id="impFile" accept=".json,application/json">' +
+      '<span class="hint">or paste it</span></div>' +
+    '<textarea id="impBox" class="jsonbox" rows="14" spellcheck="false" placeholder=\'{ "name": "My app", "versions": [ { "name": "v1", "target": "2027-01-15", "tasks": [ { "title": "Login" } ] } ] }\'></textarea>' +
+    '<div class="ierr" id="impErr"></div>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost" data-act="close">Cancel</button>' +
+      (p ? '<button type="button" class="btn ghost" data-act="do-import" data-mode="replace" data-id="' + p.id + '">Replace this project</button>' : '') +
+      '<button type="button" class="btn" data-act="do-import" data-mode="new" data-id="' + (p ? p.id : '') + '">' + (p ? 'Import (same name updates it)' : 'Import') + '</button>' +
+    '</div>');
+}
+
+function readImportFile(input){
+  var f = input.files && input.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var box = document.getElementById('impBox');
+    if(box){ box.value = String(r.result || ''); box.focus(); }
+  };
+  r.readAsText(f);
+}
+
+function importErr(msg){
+  var el = document.getElementById('impErr');
+  if(el) el.textContent = msg || '';
+}
+
+function isoDay(v){
+  if(!v) return '';
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v).trim());
+  if(m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  var d = new Date(v);
+  if(!isNaN(d)) return ymd(d);
+  return '';
+}
+
+function normTask(t){
+  if(typeof t === 'string') return { title: t.trim(), due: '', priority: 'normal', done: false, doneAt: null };
+  if(!t || typeof t !== 'object') throw new Error('A task must be a string or an object');
+  var title = String(t.title || t.name || t.text || t.task || '').trim();
+  if(!title) throw new Error('A task has no title');
+  var pri = String(t.priority || '').toLowerCase();
+  if(pri !== 'low' && pri !== 'high') pri = 'normal';
+  var done = t.done === true || t.completed === true || t.checked === true;
+  return {
+    title: title,
+    due: isoDay(t.due || t.date || t.target || t.deadline),
+    priority: pri,
+    done: done,
+    doneAt: done && t.doneAt && !isNaN(Date.parse(t.doneAt)) ? new Date(t.doneAt).toISOString() : null
+  };
+}
+
+function normaliseImport(raw, fallbackName){
+  if(Array.isArray(raw)) raw = { name: fallbackName, versions: raw };
+  if(!raw || typeof raw !== 'object') throw new Error('That JSON is not a project object');
+
+  var out = {
+    name: String(raw.name || raw.title || raw.project || fallbackName || 'Imported project').trim(),
+    desc: String(raw.desc || raw.description || ''),
+    status: ['active', 'paused', 'done'].indexOf(raw.status) >= 0 ? raw.status : 'active',
+    versions: []
+  };
+
+  var rv = raw.versions || raw.version || raw.releases || [];
+  if(!Array.isArray(rv) && rv && typeof rv === 'object'){
+    rv = Object.keys(rv).map(function(k){
+      var v = rv[k];
+      if(typeof v === 'string') v = { goal: v };
+      if(Array.isArray(v)) v = { tasks: v };
+      v = Object.assign({}, v);
+      if(!v.name) v.name = k;
+      return v;
+    });
+  }
+  if(!Array.isArray(rv)) throw new Error('"versions" must be a list');
+
+  rv.forEach(function(v, i){
+    if(typeof v === 'string') v = { name: v };
+    if(!v || typeof v !== 'object') throw new Error('Version ' + (i + 1) + ' is not an object');
+    var name = String(v.name || v.version || ('v' + (i + 1))).trim();
+    var st = ['planned', 'active', 'shipped'].indexOf(String(v.status || '').toLowerCase()) >= 0
+      ? String(v.status).toLowerCase() : null;
+    var vo = {
+      name: name,
+      goal: String(v.goal || v.description || v.desc || ''),
+      target: isoDay(v.target || v.date || v.due || v.deadline),
+      status: st,
+      shippedAt: v.shippedAt && !isNaN(Date.parse(v.shippedAt)) ? new Date(v.shippedAt).toISOString() : null,
+      tasks: []
+    };
+    var vt = v.tasks || v.checklist || v.items || [];
+    if(!Array.isArray(vt)) throw new Error('tasks of ' + name + ' must be a list');
+    vt.forEach(function(t){ vo.tasks.push(normTask(t)); });
+    out.versions.push(vo);
+  });
+
+  out.backlog = [];
+  var top = [];
+  ['tasks', 'checklist', 'items', 'backlog', 'unplanned'].forEach(function(k){
+    if(raw[k] === undefined || raw[k] === null) return;
+    if(!Array.isArray(raw[k])) throw new Error('"' + k + '" must be a list');
+    top = top.concat(raw[k]);
+  });
+  top.forEach(function(t){
+    var nt = normTask(t);
+    var vn = (t && typeof t === 'object') ? (t.version != null ? t.version : t.versionName) : null;
+    if(vn === null || vn === undefined || vn === ''){ out.backlog.push(nt); return; }
+    var key = String(vn).trim();
+    var hit = out.versions.find(function(v){ return v.name.toLowerCase() === key.toLowerCase(); });
+    if(!hit && /^\d+$/.test(key)){
+      var num = parseInt(key, 10);
+      hit = out.versions.find(function(v){
+        var m = /^v?\s*(\d+)/i.exec(v.name);
+        return m && parseInt(m[1], 10) === num;
+      });
+    }
+    if(!hit){
+      hit = { name: key, goal: '', target: '', status: null, shippedAt: null, tasks: [] };
+      out.versions.push(hit);
+    }
+    hit.tasks.push(nt);
+  });
+
+  if(!out.name) out.name = fallbackName || 'Imported project';
+  return out;
+}
+
+function writeImport(parsed, mode, pid){
+  var now = new Date().toISOString();
+  var target = (mode === 'replace' && pid && findProject(pid)) ? findProject(pid) : null;
+  /* one project per name: importing a name that already exists updates it instead of duplicating */
+  if(!target){
+    var key = String(parsed.name || '').trim().toLowerCase();
+    if(key) target = S.projects.filter(function(p){ return String(p.name || '').trim().toLowerCase() === key; })[0] || null;
+  }
+  var newId;
+
+  if(target){
+    newId = target.id;
+    target.name = parsed.name;
+    target.desc = parsed.desc;
+    target.status = parsed.status;
+    S.versions = S.versions.filter(function(x){ return x.projectId !== newId; });
+    S.tasks = S.tasks.filter(function(x){ return x.projectId !== newId; });
+    S.history = S.history.filter(function(x){ return x.projectId !== newId; });
+  } else {
+    newId = uid();
+    S.projects.push({ id: newId, name: parsed.name, desc: parsed.desc, status: parsed.status, createdAt: now });
+  }
+
+  var hasActive = false;
+  parsed.versions.forEach(function(v){
+    var status = v.status;
+    if(v.shippedAt && status !== 'shipped') status = 'shipped';
+    if(!status) status = hasActive ? 'planned' : 'active';
+    if(status === 'active'){ if(hasActive) status = 'planned'; else hasActive = true; }
+    var vid = uid();
+    S.versions.push({
+      id: vid, projectId: newId, name: v.name, goal: v.goal, target: v.target,
+      status: status, createdAt: now,
+      shippedAt: status === 'shipped' ? (v.shippedAt || now) : null
+    });
+    v.tasks.forEach(function(t){
+      S.tasks.push({
+        id: uid(), projectId: newId, versionId: vid, title: t.title,
+        done: t.done, doneAt: t.done ? (t.doneAt || now) : null,
+        due: t.due, priority: t.priority, createdAt: now
+      });
+    });
+  });
+  parsed.backlog.forEach(function(t){
+    S.tasks.push({
+      id: uid(), projectId: newId, versionId: null, title: t.title,
+      done: t.done, doneAt: t.done ? (t.doneAt || now) : null,
+      due: t.due, priority: t.priority, createdAt: now
+    });
+  });
+  if(!hasActive){
+    var first = S.versions.find(function(v){ return v.projectId === newId && v.status === 'planned'; });
+    if(first) first.status = 'active';
+  }
+
+  var vcount = S.versions.filter(function(v){ return v.projectId === newId; }).length;
+  var tcount = S.tasks.filter(function(t){ return t.projectId === newId; }).length;
+  log('import', (target ? 'Updated “' : 'Imported “') + parsed.name + '” — ' + vcount + ' version' + (vcount === 1 ? '' : 's') + ', ' + tcount + ' task' + (tcount === 1 ? '' : 's'), newId);
+
+  return newId;
+}
+
+function applyImport(parsed, mode, pid){
+  var id = writeImport(parsed, mode, pid);
+  closeModal();
+  save();
+  navigate('#/p/' + id);
+}
+
+function doImport(mode, pid){
+  var box = document.getElementById('impBox');
+  var text = box ? box.value.trim() : '';
+  if(!text){ importErr('Paste the JSON first, or pick a .json file.'); return; }
+  var raw;
+  try { raw = JSON.parse(text); }
+  catch(e){ importErr('Not valid JSON: ' + e.message); return; }
+  var parsed;
+  try {
+    var p = pid ? findProject(pid) : null;
+    parsed = normaliseImport(raw, p ? p.name : 'Imported project');
+  } catch(e){ importErr(e.message || String(e)); return; }
+  applyImport(parsed, mode, pid);
+}
+
+
+/* ---------- files, markdown, settings ---------- */
+function safeName(n){
+  return String(n || 'project').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, ' ') || 'project';
+}
+
+function saveTextFile(text, name, mime){
+  try {
+    var blob = new Blob([text], { type: mime || 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 1500);
+    return true;
+  } catch(e){ return false; }
+}
+
+function copyText(text, done){
+  function ok(){ if(done) done(); }
+  function fallback(){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var yes = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(yes) ok();
+    } catch(e){}
+  }
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+    else fallback();
+  } catch(e){ fallback(); }
+}
+
+function exportText(pids){
+  if(pids.length === 1) return JSON.stringify(projectExport(pids[0]), null, 2);
+  return JSON.stringify(pids.map(function(id){ return projectExport(id); }), null, 2);
+}
+
+function mdTask(t){
+  var s = '- [' + (t.done ? 'x' : ' ') + '] ' + t.title;
+  if(t.done && t.doneAt) s += ' _(done ' + fmtDate(ymd(new Date(t.doneAt))) + ')_';
+  else if(t.due) s += ' _(due ' + fmtDate(t.due) + ' · ' + relDay(t.due) + ')_';
+  if(!t.done && t.priority === 'high') s += ' `high`';
+  return s;
+}
+
+function mdProject(p){
+  var L = [], pg = progress(pTasks(p.id));
+  L.push('# ' + p.name);
+  L.push('');
+  if(p.desc){ L.push('> ' + p.desc); L.push(''); }
+  L.push('- Status: **' + p.status + '**');
+  L.push('- Progress: **' + pg.pct + '%** (' + pg.done + '/' + pg.total + ' tasks)');
+
+  pVersions(p.id).forEach(function(v){
+    var vt = vTasks(v.id), vp = progress(vt);
+    L.push('');
+    L.push('## ' + v.name + (v.status === 'shipped' ? ' · shipped' : (v.status === 'active' ? ' · active' : ' · planned')));
+    L.push('');
+    if(v.goal){ L.push('**Goal:** ' + v.goal); L.push(''); }
+    if(v.target){ L.push('**Target:** ' + fmtDate(v.target) + (v.status !== 'shipped' ? ' (' + relDay(v.target) + ')' : '')); L.push(''); }
+    L.push('**Progress:** ' + vp.done + '/' + vp.total + ' tasks · ' + vp.pct + '%');
+    L.push('');
+    if(!vt.length) L.push('_No tasks yet._');
+    sortOpen(vt.filter(function(t){ return !t.done; }))
+      .concat(sortDone(vt.filter(function(t){ return t.done; })))
+      .forEach(function(t){ L.push(mdTask(t)); });
+  });
+
+  var backlog = S.tasks.filter(function(t){ return t.projectId === p.id && !t.versionId; });
+  if(backlog.length){
+    L.push('');
+    L.push('## Backlog');
+    L.push('');
+    sortOpen(backlog.filter(function(t){ return !t.done; }))
+      .concat(sortDone(backlog.filter(function(t){ return t.done; })))
+      .forEach(function(t){ L.push(mdTask(t)); });
+  }
+  return L.join('\n');
+}
+
+function mdVersionTask(t){
+  var bits = [];
+  if(t.done && t.doneAt) bits.push('done ' + fmtDate(ymd(new Date(t.doneAt))));
+  else if(t.due) bits.push('due ' + fmtDate(t.due));
+  if(t.priority === 'high') bits.push('high priority');
+  return '- [' + (t.done ? 'x' : ' ') + '] ' + t.title + (bits.length ? ' _(' + bits.join(', ') + ')_' : '');
+}
+
+function mdChecklist(p, v){
+  var ts = vTasks(v.id), pg = progress(ts);
+  var open = sortOpen(ts.filter(function(t){ return !t.done; }));
+  var done = sortDone(ts.filter(function(t){ return t.done; }));
+  var L = [];
+  L.push('# ' + p.name + ' — ' + v.name);
+  L.push('');
+  L.push('- Project: **' + p.name + '**' + (p.desc ? ' — ' + p.desc : ''));
+  L.push('- Checklist: **' + v.name + '** · ' + v.status);
+  if(v.goal) L.push('- Goal: ' + v.goal);
+  if(v.target) L.push('- Target date: ' + fmtDate(v.target) + (v.status !== 'shipped' ? ' (' + relDay(v.target) + ')' : ''));
+  L.push('- Progress: ' + pg.done + '/' + pg.total + ' done (' + pg.pct + '%) · ' + open.length + ' remaining');
+  L.push('');
+  L.push('## Open tasks (' + open.length + ')');
+  L.push('');
+  if(!open.length) L.push(pg.total ? '_None — all done._' : '_No tasks yet._');
+  open.forEach(function(t){ L.push(mdVersionTask(t)); });
+  if(done.length){
+    L.push('');
+    L.push('## Done tasks (' + done.length + ')');
+    L.push('');
+    done.forEach(function(t){ L.push(mdVersionTask(t)); });
+  }
+  L.push('');
+  return L.join('\n');
+}
+
+var vmdText = '';
+function openExportChecklist(vid){
+  var v = S.versions.filter(function(x){ return x.id === vid; })[0]; if(!v) return;
+  var p = findProject(v.projectId); if(!p) return;
+  vmdText = mdChecklist(p, v);
+  var ts = vTasks(v.id), pg = progress(ts);
+  var fname = safeName(p.name) + ' - ' + safeName(v.name) + '.md';
+  modal('Export .md',
+    '<div class="exphead"><b>' + esc(p.name) + '</b><span class="expsep">/</span><b>' + esc(v.name) + '</b></div>' +
+    '<div class="mtext">' + pg.done + '/' + pg.total + ' tasks done · ' + pg.pct + '% · file <code>' + esc(fname) + '</code></div>' +
+    '<textarea id="vmdBox" class="jsonbox" rows="14" readonly spellcheck="false">' + esc(vmdText) + '</textarea>' +
+    '<div class="mfoot">' +
+      '<button type="button" class="btn ghost" data-act="download-vmd" data-id="' + v.id + '">Download .md</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" data-act="close">Close</button>' +
+      '<button type="button" class="btn" data-act="copy-vmd">Copy Markdown</button>' +
+    '</div>');
+}
+
+function copyChecklistMd(){
+  var box = document.getElementById('vmdBox');
+  var text = box ? box.value : vmdText;
+  copyText(text, function(){
+    var b = document.querySelector('[data-act="copy-vmd"]');
+    if(b){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy Markdown'; }, 1600); }
+  });
+}
+
+function downloadMdChecklist(vid){
+  var v = S.versions.filter(function(x){ return x.id === vid; })[0]; if(!v) return;
+  var p = findProject(v.projectId); if(!p) return;
+  var text = mdChecklist(p, v);
+  var name = safeName(p.name) + ' - ' + safeName(v.name) + '.md';
+  if(!saveTextFile(text, name, 'text/markdown')){
+    copyText(text, function(){});
+  }
+}
+
+function exportMd(pids){
+  return pids.map(function(id){ var p = findProject(id); return p ? mdProject(p) : ''; })
+    .filter(function(x){ return x; }).join('\n\n---\n\n') + '\n';
+}
+
+function selectedPids(){
+  var out = [];
+  document.querySelectorAll('#modalBody input.pex').forEach(function(c){ if(c.checked) out.push(c.value); });
+  return out;
+}
+
+function setHint(msg){
+  var el = document.getElementById('setExpHint');
+  if(el) el.textContent = msg || '';
+}
+
+function openSettings(){
+  var dark = S.theme === 'dark';
+  var listHtml = S.projects.length ? sortedProjects().map(function(p){
+    var pg = progress(pTasks(p.id)), vn = pVersions(p.id).length;
+    return '<label class="pitem"><input type="checkbox" class="pex" value="' + p.id + '" checked>' +
+      '<span><b>' + esc(p.name) + '</b><span class="muted small"> · ' + pg.done + '/' + pg.total + ' tasks · ' + vn + ' version' + (vn === 1 ? '' : 's') + '</span></span></label>';
+  }).join('') : '<div class="muted small pad">No projects yet.</div>';
+
+  modal('Settings',
+    '<div class="setrow">' +
+      '<div><b>Dark mode</b><div class="muted small">Light ink on black paper.</div></div>' +
+      '<button type="button" class="switch" data-act="toggle-theme" aria-pressed="' + (dark ? 'true' : 'false') + '" aria-label="Toggle dark mode"><i></i></button>' +
+    '</div>' +
+
+    '<div class="sheet-sec">' +
+      '<div class="sec-head"><h3>Export</h3><span class="hbtns">' +
+        '<button type="button" class="btn ghost tiny" data-act="sel-all">All</button>' +
+        '<button type="button" class="btn ghost tiny" data-act="sel-none">None</button>' +
+      '</span></div>' +
+      '<div class="plist">' + listHtml + '</div>' +
+      '<div class="frow">' +
+        '<button type="button" class="btn" data-act="exp-json">Download JSON</button>' +
+        '<button type="button" class="btn ghost" data-act="exp-copy">Copy JSON</button>' +
+        '<button type="button" class="btn ghost" data-act="exp-md">Download .md</button>' +
+      '</div>' +
+      '<div id="setExpHint"></div>' +
+    '</div>' +
+
+    '<div class="sheet-sec">' +
+      '<div class="sec-head"><h3>Import</h3></div>' +
+      '<p class="mtext">Paste JSON or pick a .json file — one project, a list, or a bundle exported above.</p>' +
+      '<div class="frow"><input type="file" id="setImpFile" accept=".json,application/json"><span class="hint">or paste below</span></div>' +
+      '<textarea id="setImpBox" class="jsonbox" rows="6" spellcheck="false" placeholder=\'{ "name": "My app", "versions": [ { "name": "v1", "target": "2027-01-15", "tasks": ["Login page"] } ] }\'></textarea>' +
+      '<div class="ierr" id="setImpErr"></div>' +
+      '<div class="frow">' +
+        '<select id="setImpMode"><option value="new">Add projects (same name updates)</option><option value="replace">Replace same-name projects</option></select>' +
+        '<button type="button" class="btn" data-act="set-import">Import</button>' +
+      '</div>' +
+    '</div>');
+}
+
+function selAll(on){
+  document.querySelectorAll('#modalBody input.pex').forEach(function(c){ c.checked = on; });
+}
+
+function expJson(){
+  var pids = selectedPids();
+  if(!pids.length){ setHint('Tick at least one project first.'); return; }
+  var text = exportText(pids);
+  var name = pids.length === 1 ? safeName(findProject(pids[0]).name) + '.json' : 'project-planner-' + todayStr() + '.json';
+  if(saveTextFile(text, name, 'application/json')) setHint('Downloaded ' + name);
+  else { copyText(text, function(){ setHint('Download blocked — JSON copied instead.'); }); }
+}
+
+function expCopy(){
+  var pids = selectedPids();
+  if(!pids.length){ setHint('Tick at least one project first.'); return; }
+  copyText(exportText(pids), function(){ setHint('Copied ' + pids.length + ' project' + (pids.length === 1 ? '' : 's') + ' as JSON.'); });
+}
+
+function expMd(){
+  var pids = selectedPids();
+  if(!pids.length){ setHint('Tick at least one project first.'); return; }
+  var text = exportMd(pids);
+  var name = pids.length === 1 ? safeName(findProject(pids[0]).name) + '.md' : 'project-planner-' + todayStr() + '.md';
+  if(saveTextFile(text, name, 'text/markdown')) setHint('Downloaded ' + name);
+  else { copyText(text, function(){ setHint('Download blocked — Markdown copied instead.'); }); }
+}
+
+function downloadMdProject(id){
+  var p = findProject(id); if(!p) return;
+  var name = safeName(p.name) + '.md';
+  if(!saveTextFile(exportMd([id]), name, 'text/markdown')){
+    copyText(exportMd([id]), function(){});
+  }
+}
+
+function importList(raw){
+  if(Array.isArray(raw)) return raw.map(function(x){ return normaliseImport(x); });
+  if(raw && typeof raw === 'object' && Array.isArray(raw.projects)) return raw.projects.map(function(x){ return normaliseImport(x); });
+  return [normaliseImport(raw)];
+}
+
+function setImport(){
+  var box = document.getElementById('setImpBox');
+  var errEl = document.getElementById('setImpErr');
+  var text = box ? box.value.trim() : '';
+  if(errEl) errEl.textContent = '';
+  if(!text){ if(errEl) errEl.textContent = 'Paste the JSON first, or pick a .json file.'; return; }
+  var raw;
+  try { raw = JSON.parse(text); }
+  catch(e){ if(errEl) errEl.textContent = 'Not valid JSON: ' + e.message; return; }
+  var list;
+  try { list = importList(raw); }
+  catch(e){ if(errEl) errEl.textContent = e.message || String(e); return; }
+  if(!list.length){ if(errEl) errEl.textContent = 'Nothing to import.'; return; }
+
+  var modeEl = document.getElementById('setImpMode');
+  var mode = modeEl ? modeEl.value : 'new';
+  var replaced = 0;
+  list.forEach(function(parsed){
+    if(mode === 'replace'){
+      var ex = S.projects.find(function(p){ return p.name.toLowerCase() === parsed.name.toLowerCase(); });
+      if(ex){ writeImport(parsed, 'replace', ex.id); replaced++; return; }
+    }
+    writeImport(parsed, 'new', null);
+  });
+  log('import', 'Imported ' + list.length + ' project' + (list.length === 1 ? '' : 's') + (replaced ? ' (' + replaced + ' replaced)' : ''), null);
+  closeModal();
+  save();
+  render(curView, curPid);
+}
+
+/* ---------- event wiring ---------- */
+function runAction(el){
+  var act = el.dataset.act, id = el.dataset.id;
+  switch(act){
+    case 'close': closeModal(); break;
+    case 'confirm-yes': { var cb = confirmCb; confirmCb = null; closeModal(); if(cb) cb(); break; }
+    case 'go': navigate(el.dataset.href); break;
+    case 'new-project': openNewProject(); break;
+    case 'create-project': createProject(); break;
+    case 'edit-project': openEditProject(id); break;
+    case 'save-project': saveEditProject(id); break;
+    case 'delete-project': deleteProject(id); break;
+    case 'export-project': openExportProject(id); break;
+    case 'import-project': openImportProject(id); break;
+    case 'copy-json': copyJson(); break;
+    case 'download-json': downloadJson(id); break;
+    case 'do-import': doImport(el.dataset.mode, id); break;
+    case 'new-version': openNewVersion(id); break;
+    case 'create-version': createVersion(id); break;
+    case 'edit-version': openEditVersion(id); break;
+    case 'save-version': saveEditVersion(id); break;
+    case 'delete-version': deleteVersion(id); break;
+    case 'activate-version': activateVersion(id); break;
+    case 'ship-version': openShip(id); break;
+    case 'do-ship': shipVersion(id, el.dataset.mode); break;
+    case 'add-task': addTaskFromForm(el.closest('form')); break;
+    case 'toggle-task': toggleTask(id); break;
+    case 'copy-task': copyTask(id, el); break;
+    case 'edit-task': openEditTask(id); break;
+    case 'save-task': saveEditTask(id); break;
+    case 'delete-task': deleteTask(id); break;
+    case 'toggle-theme': toggleTheme(); break;
+    case 'sel-all': selAll(true); break;
+    case 'sel-none': selAll(false); break;
+    case 'exp-json': expJson(); break;
+    case 'exp-copy': expCopy(); break;
+    case 'exp-md': expMd(); break;
+    case 'set-import': setImport(); break;
+    case 'download-md': downloadMdProject(id); break;
+    case 'export-vmd': openExportChecklist(id); break;
+    case 'copy-vmd': copyChecklistMd(); break;
+    case 'download-vmd': downloadMdChecklist(id); break;
+  }
+}
+
+document.addEventListener('click', function(e){
+  if(e.target.closest('#brandBtn')){ openSettings(); return; }
+  var tab = e.target.closest('#tabs a');
+  if(tab){ e.preventDefault(); navigate(tab.dataset.tab === 'projects' ? '#/' : '#/' + tab.dataset.tab); return; }
+  var link = e.target.closest('a.card.proj');
+  if(link){ e.preventDefault(); navigate(link.getAttribute('href')); return; }
+  var el = e.target.closest('[data-act]');
+  if(!el) return;
+  if(el.tagName === 'BUTTON' && el.type === 'submit' && el.form) return;
+  runAction(el);
+});
+
+document.addEventListener('submit', function(e){
+  var f = e.target;
+  if(f && (f.id === 'mform' || f.classList.contains('addtask'))){
+    e.preventDefault();
+    var b = f.querySelector('button[type="submit"]');
+    if(b) runAction(b);
+  }
+});
+
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id === 'impFile'){ importErr(''); readImportFile(e.target); }
+  if(e.target && e.target.id === 'setImpFile'){
+    var err = document.getElementById('setImpErr'); if(err) err.textContent = '';
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      var b = document.getElementById('setImpBox');
+      if(b){ b.value = String(rd.result || ''); }
+    };
+    rd.readAsText(f);
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && document.getElementById('modal').classList.contains('open')) closeModal();
+});
+
+/* ---------- router ---------- */
+function navigate(href){
+  var h = String(href || '#/').replace(/^#/, '');
+  if(h.indexOf('/p/') === 0) render('project', h.slice(3));
+  else if(h === '/summary') render('summary');
+  else if(h === '/history') render('history');
+  else render('projects');
+  window.scrollTo(0, 0);
+}
+
+/* first load only: honour a deep link if one was pasted */
+function route(){
+  var h = (location.hash || '').slice(1);
+  if(h) navigate(h); else render('projects');
+}
+
+/* ---------- boot ---------- */
+try { applyTheme(localStorage.getItem('planner.theme') || 'light'); } catch(e){}
+var gs = document.getElementById('gearSlot');
+if(gs) gs.innerHTML = pixelArt(PIX_GEAR, 3, 'gear');
+load().then(route);
+})();
+</script>
+</body>
+</html>

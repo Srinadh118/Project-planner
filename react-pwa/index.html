@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Plan projects, checklists and tasks offline." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Project Planner</title>
+    <script>try{const s=JSON.parse(localStorage.getItem('projectplanner.v1')||'null');if(s&&s.theme==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
