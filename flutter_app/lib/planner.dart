@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+DateTime Function() plannerNow = DateTime.now;
+
 String uid() => List.generate(
   11,
   (_) => 'abcdefghijklmnopqrstuvwxyz0123456789'[Random.secure().nextInt(36)],
@@ -30,13 +32,13 @@ String fmtDate(String s) {
     'Nov',
     'Dec',
   ];
-  return '${d.day} ${m[d.month - 1]}';
+  return '${m[d.month - 1]} ${d.day}';
 }
 
 int daysTo(String s) {
   if (s.isEmpty) return 99999;
   final d = parseDay(s);
-  final n = DateTime.now();
+  final n = plannerNow();
   return DateTime(
     d.year,
     d.month,
@@ -192,31 +194,35 @@ class AppState {
     try {
       final x = jsonDecode(raw);
       if (x is! Map) return s;
-      s.projects = (x['projects'] is List ? x['projects'] : [])
-          .whereType<Map>()
-          .map(Project.from)
-          .toList();
+      s.projects = List<Project>.from(
+        (x['projects'] is List ? x['projects'] as List : const <dynamic>[])
+            .whereType<Map>()
+            .map<Project>(Project.from),
+      );
       final ids = s.projects.map((p) => p.id).toSet();
-      s.versions = (x['versions'] is List ? x['versions'] : [])
-          .whereType<Map>()
-          .map(Version.from)
-          .where((v) => ids.contains(v.projectId))
-          .toList();
+      s.versions = List<Version>.from(
+        (x['versions'] is List ? x['versions'] as List : const <dynamic>[])
+            .whereType<Map>()
+            .map<Version>(Version.from)
+            .where((v) => ids.contains(v.projectId)),
+      );
       final vids = s.versions.map((v) => v.id).toSet();
-      s.tasks = (x['tasks'] is List ? x['tasks'] : [])
-          .whereType<Map>()
-          .map(Task.from)
-          .where(
-            (t) =>
-                ids.contains(t.projectId) &&
-                (t.versionId == null || vids.contains(t.versionId)),
-          )
-          .toList();
-      s.history = (x['history'] is List ? x['history'] : [])
-          .whereType<Map>()
-          .map(HistoryEntry.from)
-          .take(800)
-          .toList();
+      s.tasks = List<Task>.from(
+        (x['tasks'] is List ? x['tasks'] as List : const <dynamic>[])
+            .whereType<Map>()
+            .map<Task>(Task.from)
+            .where(
+              (t) =>
+                  ids.contains(t.projectId) &&
+                  (t.versionId == null || vids.contains(t.versionId)),
+            ),
+      );
+      s.history = List<HistoryEntry>.from(
+        (x['history'] is List ? x['history'] as List : const <dynamic>[])
+            .whereType<Map>()
+            .map<HistoryEntry>(HistoryEntry.from)
+            .take(800),
+      );
       s.theme = x['theme'] == 'dark' ? 'dark' : 'light';
       s.savedAt = '${x['savedAt'] ?? ''}';
     } catch (_) {}
@@ -248,9 +254,12 @@ List<Task> openOrder(Iterable<Task> input) {
 }
 
 List<Task> doneOrder(Iterable<Task> input) {
-  final a = input.toList();
-  a.sort((x, y) => (y.doneAt ?? '').compareTo(x.doneAt ?? ''));
-  return a;
+  final indexed = input.toList().asMap().entries.toList();
+  indexed.sort((a, b) {
+    final doneAt = (b.value.doneAt ?? '').compareTo(a.value.doneAt ?? '');
+    return doneAt != 0 ? doneAt : a.key.compareTo(b.key);
+  });
+  return indexed.map((entry) => entry.value).toList();
 }
 
 int pct(Iterable<Task> ts) {
@@ -271,6 +280,84 @@ List<Task> exportOrder(Iterable<Task> ts) => [
   ...openOrder(ts.where((t) => !t.done)),
   ...doneOrder(ts.where((t) => t.done)),
 ];
+
+void _appendHistory(AppState state, String kind, String text, String? pid) {
+  state.history.insert(0, HistoryEntry(nowIso(), kind, text, pid));
+  if (state.history.length > 800) {
+    state.history = state.history.take(800).toList();
+  }
+}
+
+void activateVersion(AppState state, Project project, Version version) {
+  for (final current in state.versions.where(
+    (item) => item.projectId == project.id && item.status == 'active',
+  )) {
+    if (current.id != version.id) current.status = 'planned';
+  }
+  version.status = 'active';
+  _appendHistory(state, 'version', 'Made ${version.name} active', project.id);
+}
+
+Version? shipVersion(
+  AppState state,
+  Project project,
+  Version version,
+  String leftoverMode,
+) {
+  final next = orderedVersions(state, project.id)
+      .where((item) => item.id != version.id && item.status == 'planned')
+      .firstOrNull;
+  final open = versionTasks(
+    state,
+    version.id,
+  ).where((task) => !task.done).toList();
+  version.status = 'shipped';
+  version.shippedAt = nowIso();
+  if (leftoverMode == 'next' && next != null) {
+    for (final task in open) {
+      task.versionId = next.id;
+    }
+  } else if (leftoverMode == 'backlog') {
+    for (final task in open) {
+      task.versionId = null;
+    }
+  }
+  if (next != null) next.status = 'active';
+  _appendHistory(state, 'ship', 'Shipped ${version.name}', project.id);
+  if (open.isNotEmpty && leftoverMode != 'keep') {
+    final destination = leftoverMode == 'next' ? next?.name : 'Backlog';
+    _appendHistory(
+      state,
+      'task',
+      'Moved ${open.length} open task(s) to $destination',
+      project.id,
+    );
+  }
+  return next;
+}
+
+void deleteChecklist(AppState state, Project project, Version version) {
+  for (final task in state.tasks.where(
+    (item) => item.versionId == version.id,
+  )) {
+    task.versionId = null;
+  }
+  state.versions.removeWhere((item) => item.id == version.id);
+  _appendHistory(
+    state,
+    'version',
+    'Deleted checklist ${version.name}',
+    project.id,
+  );
+}
+
+void deleteProject(AppState state, Project project) {
+  state.projects.removeWhere((item) => item.id == project.id);
+  state.versions.removeWhere((item) => item.projectId == project.id);
+  state.tasks.removeWhere((item) => item.projectId == project.id);
+  state.history.removeWhere((item) => item.projectId == project.id);
+}
+
 String mdProject(AppState s, Project p) {
   final all = projectTasks(s, p.id), lines = <String>['# ${p.name}', ''];
   if (p.desc.isNotEmpty) lines.addAll(['> ${p.desc}', '']);

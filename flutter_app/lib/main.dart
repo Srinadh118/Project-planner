@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'dart:math';
@@ -22,6 +23,8 @@ class Palette {
   const Palette(this.dark);
   Color get ink => dark ? const Color(0xfff4f4f5) : Colors.black;
   Color get paper => dark ? const Color(0xff0b0b0d) : Colors.white;
+  Color get g100 => dark ? const Color(0xff18181b) : const Color(0xfff4f4f5);
+  Color get roseText => dark ? const Color(0xfffb7185) : rose;
   Color get muted => dark ? const Color(0xffa1a1aa) : g500;
   Color get track => dark ? const Color(0xff27272a) : g200;
   Color get grid => dark ? const Color(0xff3f3f46) : g300;
@@ -102,9 +105,31 @@ class _PlannerAppState extends State<PlannerApp> {
         useMaterial3: false,
         fontFamily: null,
         scaffoldBackgroundColor: pal.paper,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: rose,
-          brightness: pal.dark ? Brightness.dark : Brightness.light,
+        colorScheme:
+            ColorScheme.fromSeed(
+              seedColor: rose,
+              brightness: pal.dark ? Brightness.dark : Brightness.light,
+            ).copyWith(
+              primary: rose,
+              onPrimary: Colors.white,
+              secondary: rose,
+              onSecondary: Colors.white,
+              tertiary: pal.muted,
+              onTertiary: pal.paper,
+              surface: pal.paper,
+              onSurface: pal.ink,
+              error: rose,
+              onError: Colors.white,
+            ),
+        datePickerTheme: DatePickerThemeData(
+          backgroundColor: pal.paper,
+          headerBackgroundColor: rose,
+          headerForegroundColor: Colors.white,
+          dayForegroundColor: WidgetStatePropertyAll(pal.ink),
+          todayForegroundColor: WidgetStatePropertyAll(pal.roseText),
+          todayBorder: BorderSide(color: pal.roseText, width: 2),
+          dayOverlayColor: WidgetStatePropertyAll(pal.soft),
+          yearForegroundColor: WidgetStatePropertyAll(pal.ink),
         ),
       ),
       home: _PlannerShell(owner: this, palette: pal, route: '/projects'),
@@ -134,6 +159,16 @@ class _PlannerShell extends StatefulWidget {
 
 class _PlannerShellState extends State<_PlannerShell> {
   late String route;
+  String? copiedTaskId, copiedAction;
+  Timer? copyFeedbackTimer, actionCopyTimer;
+
+  @override
+  void dispose() {
+    copyFeedbackTimer?.cancel();
+    actionCopyTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -221,14 +256,15 @@ class _PlannerShellState extends State<_PlannerShell> {
                                 const SizedBox(width: 9),
                                 PixelSprite(
                                   rows: const [
-                                    '..###...###.',
-                                    '.##.##.##.##',
-                                    '#...#...#...',
-                                    '##.##.##.##',
-                                    '.###...###..',
-                                    '..##...##...',
+                                    '..X...X..',
+                                    '.XXX.XXX.',
+                                    '..XXXXX..',
+                                    'XXX.X.XXX',
+                                    '..XXXXX..',
+                                    '.XXX.XXX.',
+                                    '..X...X..',
                                   ],
-                                  cell: 2,
+                                  cell: 3,
                                   color: c.barFg,
                                 ),
                               ],
@@ -286,23 +322,26 @@ class _PlannerShellState extends State<_PlannerShell> {
     final active =
         route == r || (route.startsWith('/project/') && r == '/projects');
     return Expanded(
-      child: InkWell(
-        onTap: () => nav(r),
-        child: Container(
-          color: active ? rose : Colors.transparent,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: active ? Colors.white : c.muted),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'PixelifySans',
-                  fontWeight: FontWeight.bold,
-                  color: active ? Colors.white : c.muted,
+      child: PressedFeedback(
+        key: ValueKey('pressed-tab-$label'),
+        builder: (_) => InkWell(
+          onTap: () => nav(r),
+          child: Container(
+            color: active ? rose : Colors.transparent,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: active ? Colors.white : c.muted),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'PixelifySans',
+                    fontWeight: FontWeight.bold,
+                    color: active ? Colors.white : c.muted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -362,14 +401,14 @@ class _PlannerShellState extends State<_PlannerShell> {
         'Projects',
         right: [
           _smallButton('Import', () => _importDialog()),
-          _smallButton('+ New project', () => _projectDialog()),
+          _primary('+ New project', () => _projectDialog()),
         ],
       ),
       if (projects.isEmpty)
         _empty(
           'No projects yet',
           'Start with something you are building. Break v1 into tasks, set a target date for it, and tick things off as you go.',
-          '🏆',
+          'trophy',
           () => _projectDialog(),
         )
       else
@@ -386,93 +425,98 @@ class _PlannerShellState extends State<_PlannerShell> {
         late = ts
             .where((t) => !t.done && t.due.isNotEmpty && daysTo(t.due) < 0)
             .length;
-    return GestureDetector(
-      onTap: () => nav('/project/${p.id}'),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: c.paper,
-          border: Border.all(color: c.ink, width: 2),
-          boxShadow: [BoxShadow(color: c.ink, offset: const Offset(5, 5))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        p.name,
-                        style: TextStyle(
-                          fontFamily: 'PixelifySans',
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                          color: c.ink,
-                        ),
-                      ),
-                      if (p.desc.isNotEmpty)
+    return PressedFeedback(
+      key: ValueKey('pressed-card-${p.id}'),
+      builder: (pressed) => GestureDetector(
+        onTap: () => nav('/project/${p.id}'),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: c.paper,
+            border: Border.all(color: c.ink, width: 2),
+            boxShadow: pressed
+                ? const []
+                : [BoxShadow(color: c.ink, offset: const Offset(5, 5))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          p.desc,
-                          style: TextStyle(color: c.muted, fontSize: 13),
+                          p.name,
+                          style: TextStyle(
+                            fontFamily: 'PixelifySans',
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                            color: c.ink,
+                          ),
                         ),
-                    ],
-                  ),
-                ),
-                Container(
-                  color: c.ink,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  child: Text(
-                    '${pct(ts)}%',
-                    style: const TextStyle(
-                      fontFamily: 'PixelifySans',
-                      fontSize: 25,
-                      color: Colors.white,
+                        if (p.desc.isNotEmpty)
+                          Text(
+                            p.desc,
+                            style: TextStyle(color: c.muted, fontSize: 13),
+                          ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 9),
-            _bar(pct(ts)),
-            const SizedBox(height: 9),
-            Wrap(
-              spacing: 8,
-              runSpacing: 5,
-              children: [
-                if (cur != null)
-                  _chip(cur.name, 'ver')
-                else
-                  _chip(
-                    vs.isEmpty ? 'No version yet' : 'All versions shipped',
-                    '',
-                  ),
-                if (cur?.target.isNotEmpty == true) ...[
-                  _chip(
-                    '${fmtDate(cur!.target)} · ${relDay(cur.target)}',
-                    daysTo(cur.target) < 0
-                        ? 'bad'
-                        : daysTo(cur.target) <= 3
-                        ? 'warn'
-                        : '',
+                  Container(
+                    color: c.ink,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      '${pct(ts)}%',
+                      style: const TextStyle(
+                        fontFamily: 'PixelifySans',
+                        fontSize: 25,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ],
-                Text(
-                  '${ts.where((t) => t.done).length}/${ts.length} tasks',
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                ),
-                if (late > 0) _chip('$late overdue', 'bad'),
-                if (p.status != 'active') _chip(p.status, ''),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 9),
+              _bar(pct(ts)),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 8,
+                runSpacing: 5,
+                children: [
+                  if (cur != null)
+                    _chip(cur.name, 'ver')
+                  else
+                    _chip(
+                      vs.isEmpty ? 'No version yet' : 'All versions shipped',
+                      '',
+                    ),
+                  if (cur?.target.isNotEmpty == true) ...[
+                    _chip(
+                      '${fmtDate(cur!.target)} · ${relDay(cur.target)}',
+                      daysTo(cur.target) < 0
+                          ? 'bad'
+                          : daysTo(cur.target) <= 3
+                          ? 'warn'
+                          : '',
+                    ),
+                  ],
+                  Text(
+                    '${ts.where((t) => t.done).length}/${ts.length} tasks',
+                    style: TextStyle(color: c.muted, fontSize: 12),
+                  ),
+                  if (late > 0) _chip('$late overdue', 'bad'),
+                  if (p.status != 'active') _chip(p.status, ''),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -753,18 +797,22 @@ class _PlannerShellState extends State<_PlannerShell> {
             ),
           ...open.map((t) => _taskRow(p, t)),
           if (finished.isNotEmpty)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: EdgeInsets.zero,
-              title: Text(
-                '${finished.length} done',
-                style: TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 11,
-                  color: c.muted,
+            Material(
+              color: c.paper,
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                initiallyExpanded: open.isEmpty,
+                title: Text(
+                  '${finished.length} done',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    color: c.muted,
+                  ),
                 ),
+                children: finished.map((t) => _taskRow(p, t)).toList(),
               ),
-              children: finished.map((t) => _taskRow(p, t)).toList(),
             ),
         ],
       ),
@@ -793,15 +841,17 @@ class _PlannerShellState extends State<_PlannerShell> {
           children: [
             Container(width: 11, height: 11, color: c.grid),
             const SizedBox(width: 8),
-            Text(
-              'Backlog · ${ts.length}',
-              style: TextStyle(
-                fontFamily: 'PixelifySans',
-                fontSize: 18,
-                color: c.ink,
+            Expanded(
+              child: Text(
+                'Backlog · ${ts.length}',
+                style: TextStyle(
+                  fontFamily: 'PixelifySans',
+                  fontSize: 18,
+                  color: c.ink,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Text(
               'not in a version',
               style: TextStyle(color: c.muted, fontSize: 11),
@@ -809,7 +859,27 @@ class _PlannerShellState extends State<_PlannerShell> {
           ],
         ),
         ...openOrder(ts.where((t) => !t.done)).map((t) => _taskRow(p, t)),
-        ...doneOrder(ts.where((t) => t.done)).map((t) => _taskRow(p, t)),
+        if (ts.any((t) => t.done))
+          Material(
+            color: c.paper,
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              initiallyExpanded: ts.every((t) => t.done),
+              title: Text(
+                '${ts.where((t) => t.done).length} done',
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: c.muted,
+                ),
+              ),
+              children: doneOrder(ts.where((t) => t.done))
+                  .map((t) => _taskRow(p, t))
+                  .toList(),
+            ),
+          ),
       ],
     ),
   );
@@ -833,6 +903,7 @@ class _PlannerShellState extends State<_PlannerShell> {
             InkWell(
               onTap: () => _toggle(t),
               child: Container(
+                key: ValueKey('check-${t.id}'),
                 width: 24,
                 height: 24,
                 alignment: Alignment.center,
@@ -889,16 +960,45 @@ class _PlannerShellState extends State<_PlannerShell> {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: () => Clipboard.setData(ClipboardData(text: t.title)),
-              icon: Icon(Icons.content_copy, size: 17, color: c.ink),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+            PressedFeedback(
+              key: ValueKey('pressed-copy-${t.id}'),
+              builder: (_) => IconButton(
+                key: ValueKey('copy-${t.id}'),
+                onPressed: () => _copyTask(t),
+                icon: Icon(
+                  t.id == copiedTaskId ? Icons.check : Icons.content_copy,
+                  size: 17,
+                  color: t.id == copiedTaskId ? rose : c.ink,
+                ),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 34,
+                  height: 34,
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _copyAction(String text, String key) {
+    Clipboard.setData(ClipboardData(text: text));
+    actionCopyTimer?.cancel();
+    setState(() => copiedAction = key);
+    actionCopyTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => copiedAction = null);
+    });
+  }
+
+  void _copyTask(Task task) {
+    Clipboard.setData(ClipboardData(text: task.title));
+    copyFeedbackTimer?.cancel();
+    setState(() => copiedTaskId = task.id);
+    copyFeedbackTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => copiedTaskId = null);
+    });
   }
 
   void _toggle(Task t) {
@@ -932,7 +1032,10 @@ class _PlannerShellState extends State<_PlannerShell> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 v.name,
@@ -942,7 +1045,6 @@ class _PlannerShellState extends State<_PlannerShell> {
                   color: c.ink,
                 ),
               ),
-              const SizedBox(width: 8),
               _chip(
                 v.status.toUpperCase(),
                 v.status == 'active'
@@ -951,7 +1053,6 @@ class _PlannerShellState extends State<_PlannerShell> {
                     ? 'ok'
                     : '',
               ),
-              const Spacer(),
               if (v.target.isNotEmpty)
                 _chip(
                   '${fmtDate(v.target)} · ${relDay(v.target)}',
@@ -976,19 +1077,29 @@ class _PlannerShellState extends State<_PlannerShell> {
                 color: c.muted,
               ),
             ),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 '${ts.where((t) => t.done).length}/${ts.length} tasks · ${pct(ts)}%',
                 style: TextStyle(color: c.muted, fontSize: 11),
               ),
-              const Spacer(),
-              if (v.status == 'planned')
-                _textAction('Set active', () => _setActive(p, v)),
-              if (v.status != 'shipped')
-                _textAction('Ship', () => _shipDialog(p, v)),
-              _textAction('MD ↓', () => _mdDialog(p, v)),
-              _textAction('Edit', () => _versionEdit(p, v)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 3,
+                  runSpacing: 4,
+                  children: [
+                    if (v.status == 'planned')
+                      _textAction('Set active', () => _setActive(p, v)),
+                    if (v.status != 'shipped')
+                      _textAction('Ship', () => _shipDialog(p, v)),
+                    _textAction('MD ↓', () => _mdDialog(p, v)),
+                    _textAction('Edit', () => _versionEdit(p, v)),
+                  ],
+                ),
+              ),
             ],
           ),
         ],
@@ -997,12 +1108,7 @@ class _PlannerShellState extends State<_PlannerShell> {
   }
 
   void _setActive(Project p, Version v) {
-    for (final x in s.versions.where(
-      (x) => x.projectId == p.id && x.status == 'active',
-    ))
-      x.status = 'planned';
-    v.status = 'active';
-    log('version', 'Made ${v.name} active', p.id);
+    activateVersion(s, p, v);
     rerender();
   }
 
@@ -1085,10 +1191,16 @@ class _PlannerShellState extends State<_PlannerShell> {
                         children: [
                           Container(width: double.infinity, color: c.track),
                           if (n > 0)
-                            Container(
+                            SizedBox(
                               width: double.infinity,
                               height: maxN == 0 ? 3 : max(3, 95 * n / maxN),
-                              color: rose,
+                              child: CustomPaint(
+                                foregroundPainter: _StripePainter(
+                                  horizontal: true,
+                                  period: 7,
+                                ),
+                                child: Container(color: rose),
+                              ),
                             ),
                         ],
                       ),
@@ -1191,21 +1303,59 @@ class _PlannerShellState extends State<_PlannerShell> {
           children: [
             InkWell(
               onTap: () => _toggle(t),
-              child: Icon(Icons.check_box_outline_blank, color: c.ink),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: c.paper,
+                  border: Border.all(color: c.ink, width: 2),
+                  boxShadow: [
+                    BoxShadow(color: c.ink, offset: const Offset(2, 2)),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Expanded(
-              child: Text(t.title, style: TextStyle(color: c.ink)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.title, style: TextStyle(color: c.ink)),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 4,
+                    children: [
+                      _chip(
+                        '${fmtDate(t.due)} · ${relDay(t.due)}',
+                        daysTo(t.due) < 0
+                            ? 'bad'
+                            : daysTo(t.due) <= 2
+                            ? 'warn'
+                            : '',
+                      ),
+                      _chip('${p.name} · ${v?.name ?? 'Backlog'}', ''),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            _chip(
-              '${fmtDate(t.due)} · ${relDay(t.due)}',
-              daysTo(t.due) < 0
-                  ? 'bad'
-                  : daysTo(t.due) <= 2
-                  ? 'warn'
-                  : '',
+            PressedFeedback(
+              key: ValueKey('pressed-due-copy-${t.id}'),
+              builder: (_) => IconButton(
+                key: ValueKey('due-copy-${t.id}'),
+                onPressed: () => _copyTask(t),
+                icon: Icon(
+                  t.id == copiedTaskId ? Icons.check : Icons.content_copy,
+                  size: 17,
+                  color: t.id == copiedTaskId ? rose : c.ink,
+                ),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 34,
+                  height: 34,
+                ),
+              ),
             ),
-            _chip('${p.name} · ${v?.name ?? 'Backlog'}', ''),
           ],
         ),
       ),
@@ -1218,7 +1368,7 @@ class _PlannerShellState extends State<_PlannerShell> {
         _empty(
           'No history yet',
           'Everything you finish, ship or change will show up here.',
-          '📋',
+          'clipboard',
           null,
         ),
       ]);
@@ -1403,26 +1553,39 @@ class _PlannerShellState extends State<_PlannerShell> {
     child: LayoutBuilder(
       builder: (context, b) => Align(
         alignment: Alignment.centerLeft,
-        child: Container(width: b.maxWidth * n / 100, color: rose),
+        child: Container(
+          width: b.maxWidth * n / 100,
+          height:
+              (thin
+                  ? 10
+                  : big
+                  ? 18
+                  : 14) -
+              4,
+          color: rose,
+          child: CustomPaint(
+            painter: _StripePainter(horizontal: false, period: thin ? 8 : 10),
+          ),
+        ),
       ),
     ),
   );
   Widget _chip(String text, String variant) {
     final bg = variant == 'ver'
         ? c.ink
-        : variant == 'bad' || variant == 'live' || variant == 'hi'
+        : variant == 'bad' || variant == 'live'
         ? rose
-        : variant == 'warn'
+        : variant == 'warn' || variant == 'hi'
         ? c.soft
         : variant == 'ok'
-        ? g100
+        ? c.g100
         : c.paper;
     final fg = variant == 'ver'
         ? c.paper
-        : variant == 'bad' || variant == 'live' || variant == 'hi'
+        : variant == 'bad' || variant == 'live'
         ? Colors.white
-        : variant == 'warn'
-        ? rose
+        : variant == 'warn' || variant == 'hi'
+        ? c.roseText
         : c.ink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1452,22 +1615,42 @@ class _PlannerShellState extends State<_PlannerShell> {
   );
   Widget _squareButton(String text, VoidCallback action) =>
       SizedBox(width: 38, height: 38, child: _button(text, action));
+  Widget _copyButton(String label, String value, String key) {
+    var copied = false;
+    Timer? timer;
+    return StatefulBuilder(
+      builder: (context, local) => _primary(copied ? 'Copied' : label, () {
+        _copyAction(value, key);
+        local(() => copied = true);
+        timer?.cancel();
+        timer = Timer(const Duration(milliseconds: 1600), () {
+          if (context.mounted) local(() => copied = false);
+        });
+      }),
+    );
+  }
+
   Widget _button(String text, VoidCallback action, {bool fill = false}) =>
-      InkWell(
-        onTap: action,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-          decoration: BoxDecoration(
-            color: fill ? rose : c.paper,
-            border: Border.all(color: c.ink, width: 2),
-            boxShadow: [BoxShadow(color: c.ink, offset: const Offset(2, 2))],
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontFamily: 'PixelifySans',
-              fontWeight: FontWeight.bold,
-              color: fill ? Colors.white : c.ink,
+      PressedFeedback(
+        key: ValueKey('pressed-button-$text'),
+        builder: (pressed) => InkWell(
+          onTap: action,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+            decoration: BoxDecoration(
+              color: fill ? rose : c.paper,
+              border: Border.all(color: c.ink, width: 2),
+              boxShadow: pressed
+                  ? const []
+                  : [BoxShadow(color: c.ink, offset: const Offset(2, 2))],
+            ),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'PixelifySans',
+                fontWeight: FontWeight.bold,
+                color: fill ? Colors.white : c.ink,
+              ),
             ),
           ),
         ),
@@ -1483,8 +1666,44 @@ class _PlannerShellState extends State<_PlannerShell> {
       padding: const EdgeInsets.all(28),
       child: Column(
         children: [
-          if (sprite.isNotEmpty)
-            Text(sprite, style: const TextStyle(fontSize: 48)),
+          if (sprite == 'trophy')
+            PixelSprite(
+              rows: const [
+                '...####....',
+                '..######...',
+                '..######...',
+                '...####....',
+                '...####....',
+                '..######...',
+                '..######...',
+                '...####....',
+                '...rrrr....',
+                '..rrrrrr...',
+                '.########..',
+                '..######...',
+              ],
+              cell: 6,
+              color: c.ink,
+            )
+          else if (sprite == 'clipboard')
+            PixelSprite(
+              rows: const [
+                '..########..',
+                '..##....##..',
+                '.##########.',
+                '.##..rr..##.',
+                '.##########.',
+                '.##......##.',
+                '.##########.',
+                '.##......##.',
+                '.##########.',
+                '.##......##.',
+                '.##########.',
+                '............',
+              ],
+              cell: 6,
+              color: c.ink,
+            ),
           Text(
             title,
             style: TextStyle(
@@ -1573,6 +1792,7 @@ class _PlannerShellState extends State<_PlannerShell> {
     List<DropdownMenuItem<T>> items,
     ValueChanged<T?> onChanged,
   ) => DropdownButtonFormField<T>(
+    isExpanded: true,
     initialValue: value,
     items: items,
     onChanged: onChanged,
@@ -1821,10 +2041,7 @@ class _PlannerShellState extends State<_PlannerShell> {
               children: [
                 _smallButton('Cancel', () => Navigator.pop(context)),
                 _primary('Delete', () {
-                  s.projects.removeWhere((x) => x.id == p.id);
-                  s.versions.removeWhere((x) => x.projectId == p.id);
-                  s.tasks.removeWhere((x) => x.projectId == p.id);
-                  s.history.removeWhere((x) => x.projectId == p.id);
+                  deleteProject(s, p);
                   rerender();
                   Navigator.pop(context);
                   Navigator.pop(context);
@@ -1910,13 +2127,7 @@ class _PlannerShellState extends State<_PlannerShell> {
               children: [
                 _smallButton('Cancel', () => Navigator.pop(context)),
                 _primary('Delete', () {
-                  for (final task in s.tasks.where(
-                    (t) => t.versionId == v.id,
-                  )) {
-                    task.versionId = null;
-                  }
-                  s.versions.remove(v);
-                  log('version', 'Deleted checklist ${v.name}', p.id);
+                  deleteChecklist(s, p, v);
                   rerender();
                   Navigator.pop(context);
                   Navigator.pop(context);
@@ -2026,44 +2237,51 @@ class _PlannerShellState extends State<_PlannerShell> {
       builder: (_) => _dialog(
         'Ship ${v.name}?',
         Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               '${open.isEmpty ? 'All tasks done — nice.' : '${open.length} task(s) still open.'} Shipping marks ${v.name} as done${next == null ? '' : ' and makes ${next.name} active'}.',
             ),
             const SizedBox(height: 12),
             if (open.isNotEmpty && next != null)
-              _primary(
+              _fullWidthAction(
                 'Ship & move open tasks to ${next.name}',
                 () => _doShip(p, v, next, 'next'),
               ),
             if (open.isNotEmpty)
-              _primary(
+              _fullWidthAction(
                 'Ship & move open tasks to Backlog',
                 () => _doShip(p, v, next, 'backlog'),
               ),
-            _primary('Ship ${v.name}', () => _doShip(p, v, next, 'keep')),
-            _smallButton('Cancel', () => Navigator.pop(context)),
+            _fullWidthAction(
+              'Ship ${v.name}',
+              () => _doShip(p, v, next, 'keep'),
+            ),
+            _fullWidthAction(
+              'Cancel',
+              () => Navigator.pop(context),
+              fill: false,
+            ),
           ],
         ),
       ),
     );
   }
 
+  Widget _fullWidthAction(
+    String label,
+    VoidCallback action, {
+    bool fill = true,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: SizedBox(
+      width: double.infinity,
+      child: _button(label, action, fill: fill),
+    ),
+  );
+
   void _doShip(Project p, Version v, Version? next, String mode) {
-    final open = versionTasks(s, v.id).where((t) => !t.done).toList();
-    v.status = 'shipped';
-    v.shippedAt = nowIso();
-    if (mode == 'next' && next != null)
-      for (final t in open) t.versionId = next.id;
-    if (mode == 'backlog') for (final t in open) t.versionId = null;
-    if (next != null) next.status = 'active';
-    log('ship', 'Shipped ${v.name}', p.id);
-    if (open.isNotEmpty && mode != 'keep')
-      log(
-        'task',
-        'Moved ${open.length} open task(s) to ${mode == 'next' ? next?.name : 'Backlog'}',
-        p.id,
-      );
+    shipVersion(s, p, v, mode);
     rerender();
     Navigator.pop(context);
   }
@@ -2089,10 +2307,7 @@ class _PlannerShellState extends State<_PlannerShell> {
               children: [
                 _smallButton('Download .md', () => _saveFile(filename, text)),
                 _smallButton('Close', () => Navigator.pop(context)),
-                _primary(
-                  'Copy Markdown',
-                  () => Clipboard.setData(ClipboardData(text: text)),
-                ),
+                _copyButton('Copy Markdown', text, 'checklist-markdown'),
               ],
             ),
           ],
@@ -2117,10 +2332,7 @@ class _PlannerShellState extends State<_PlannerShell> {
                   () => _saveFile('${safeName(p.name)}.md', text),
                 ),
                 _smallButton('Close', () => Navigator.pop(context)),
-                _primary(
-                  'Copy Markdown',
-                  () => Clipboard.setData(ClipboardData(text: text)),
-                ),
+                _copyButton('Copy Markdown', text, 'project-markdown'),
               ],
             ),
           ],
@@ -2148,10 +2360,7 @@ class _PlannerShellState extends State<_PlannerShell> {
                   () => _saveFile('${safeName(title)}.json', text),
                 ),
                 _smallButton('Close', () => Navigator.pop(context)),
-                _primary(
-                  'Copy JSON',
-                  () => Clipboard.setData(ClipboardData(text: text)),
-                ),
+                _copyButton('Copy JSON', text, 'project-json'),
               ],
             ),
           ],
@@ -2179,35 +2388,23 @@ class _PlannerShellState extends State<_PlannerShell> {
       ),
     ),
   );
-  Future<void> _saveFile(String name, String text) async {
+  Future<bool> _saveFile(String name, String text) async {
+    final bytes = Uint8List.fromList(utf8.encode(text));
     try {
       final uri = await FilePicker.saveFile(
         dialogTitle: 'Save $name',
         fileName: name,
-        bytes: Uint8List.fromList(utf8.encode(text)),
+        bytes: bytes,
       );
-      if (uri == null) {
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(
-                Uint8List.fromList(utf8.encode(text)),
-                name: name,
-                mimeType: name.endsWith('.json')
-                    ? 'application/json'
-                    : 'text/markdown',
-              ),
-            ],
-            text: name,
-          ),
-        );
-      }
-    } catch (_) {
+      if (uri != null) return true;
+    } catch (_) {}
+    await Clipboard.setData(ClipboardData(text: text));
+    try {
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile.fromData(
-              Uint8List.fromList(utf8.encode(text)),
+              bytes,
               name: name,
               mimeType: name.endsWith('.json')
                   ? 'application/json'
@@ -2217,53 +2414,111 @@ class _PlannerShellState extends State<_PlannerShell> {
           text: name,
         ),
       );
-    }
+    } catch (_) {}
+    return false;
   }
 
   void _importDialog() {
     final input = TextEditingController();
+    var error = '';
     showDialog(
       context: context,
       builder: (_) => _dialog(
         'Import project',
-        Column(
-          children: [
-            const Text(
-              'Paste JSON or pick a .json file — a project, a list, or a bundle exported here. A project with the same name updates the existing one.',
-            ),
-            _smallButton('Pick .json file', () async {
-              final x = await FilePicker.pickFiles(
-                type: FileType.custom,
-                allowedExtensions: ['json'],
-              );
-              if (x.isNotEmpty) {
-                input.text = utf8.decode(await x.first.readAsBytes());
-              }
-            }),
-            _input(
-              input,
-              '{ "name": "My app", "versions": [ { "name": "v1", "target": "2027-01-15", "tasks": [ { "title": "Login" } ] } ] }',
-              lines: 8,
-            ),
-            _primary('Import', () => _importText(input.text)),
-          ],
+        StatefulBuilder(
+          builder: (context, local) => Column(
+            children: [
+              const Text(
+                'Paste JSON or pick a .json file — a project, a list, or a bundle exported here. A project with the same name updates the existing one.',
+              ),
+              _smallButton('Pick .json file', () async {
+                final x = await FilePicker.pickFiles(
+                  type: FileType.custom,
+                  allowedExtensions: ['json'],
+                );
+                if (x.isNotEmpty) {
+                  input.text = utf8.decode(await x.first.readAsBytes());
+                  local(() => error = '');
+                }
+              }),
+              _input(
+                input,
+                '{ "name": "My app", "versions": [ { "name": "v1", "target": "2027-01-15", "tasks": [ { "title": "Login" } ] } ] }',
+                lines: 8,
+              ),
+              if (error.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(error, style: const TextStyle(color: rose)),
+                ),
+              _primary(
+                'Import',
+                () => _importText(
+                  input.text,
+                  onError: (message) => local(() => error = message),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _importText(String text) {
+  void _importText(
+    String text, {
+    bool closeOnSuccess = true,
+    ValueChanged<String>? onError,
+    ValueChanged<String>? onSuccess,
+  }) {
+    final previous = s;
     try {
-      dynamic decoded = jsonDecode(text);
+      final decoded = jsonDecode(text);
       final list = decoded is List
           ? decoded
           : decoded is Map && decoded['projects'] is List
-          ? decoded['projects']
-          : [decoded];
-      if (list is! List ||
-          list.any((x) => x is! Map || '${x['name'] ?? ''}'.trim().isEmpty))
+          ? decoded['projects'] as List
+          : decoded is Map && decoded.containsKey('name')
+          ? [decoded]
+          : throw const FormatException(
+              'JSON must be a project object or a list of projects.',
+            );
+      if (list.any(
+        (raw) => raw is! Map || '${raw['name'] ?? ''}'.trim().isEmpty,
+      )) {
         throw const FormatException('A project needs a "name".');
-      for (final raw in list) {
+      }
+      for (final raw in list.cast<Map>()) {
+        final versions = raw['versions'];
+        if (versions != null && versions is! List && versions is! Map) {
+          throw const FormatException(
+            'Project versions must be a list or object.',
+          );
+        }
+        final entries = versions is List
+            ? versions
+            : versions is Map
+            ? versions.values.toList()
+            : const [];
+        for (final version in entries) {
+          if (version is! Map) {
+            throw const FormatException('Each checklist must be an object.');
+          }
+          if (version['tasks'] != null && version['tasks'] is! List) {
+            throw const FormatException('Checklist tasks must be a list.');
+          }
+        }
+        if (raw['tasks'] != null && raw['tasks'] is! List) {
+          throw const FormatException('Project tasks must be a list.');
+        }
+        if (raw['backlog'] != null && raw['backlog'] is! List) {
+          throw const FormatException('Backlog tasks must be a list.');
+        }
+      }
+
+      widget.owner.state = AppState.parse(jsonEncode(previous.json()));
+      var replaced = 0;
+      for (final raw in list.cast<Map>()) {
         final name = '${raw['name']}'.trim();
         var p = s.projects
             .where((x) => x.name.trim().toLowerCase() == name.toLowerCase())
@@ -2280,27 +2535,27 @@ class _PlannerShellState extends State<_PlannerShell> {
           );
           s.projects.add(p);
         } else {
+          replaced++;
           p.name = name;
           if (raw['desc'] != null) p.desc = '${raw['desc']}';
-          if (raw['status'] != null) p.status = '${raw['status']}';
+          if (raw['status'] == 'active' ||
+              raw['status'] == 'paused' ||
+              raw['status'] == 'done') {
+            p.status = '${raw['status']}';
+          }
           s.versions.removeWhere((v) => v.projectId == p!.id);
           s.tasks.removeWhere((t) => t.projectId == p!.id);
         }
         final versionsRaw = raw['versions'] is List
-            ? raw['versions']
-            : (raw['versions'] is Map
-                  ? (raw['versions'] as Map).entries
-                        .map(
-                          (e) => {
-                            'name': e.key,
-                            ...(e.value is Map ? e.value as Map : {}),
-                          },
-                        )
-                        .toList()
-                  : []);
+            ? raw['versions'] as List
+            : raw['versions'] is Map
+            ? (raw['versions'] as Map).entries
+                  .map((e) => {'name': e.key, ...(e.value as Map)})
+                  .toList()
+            : const [];
         final byName = <String, Version>{};
         for (final rv in versionsRaw) {
-          final vn = '${rv['name'] ?? ''}';
+          final vn = '${rv['name'] ?? ''}'.trim();
           final status = ['planned', 'active', 'shipped'].contains(rv['status'])
               ? rv['status']
               : (byName.isEmpty ? 'active' : 'planned');
@@ -2316,34 +2571,78 @@ class _PlannerShellState extends State<_PlannerShell> {
           );
           s.versions.add(v);
           byName[vn.toLowerCase()] = v;
-          for (final t in rv['tasks'] ?? []) {
-            _importTask(p, t, v);
+          for (final task in rv['tasks'] ?? []) {
+            _importTask(p, task, v);
           }
         }
-        for (final t in raw['backlog'] ?? []) _importTask(p, t, null);
-        for (final t in raw['tasks'] ?? []) {
-          final ver = t is Map ? t['version'] : null;
-          final v = byName['$ver'.toLowerCase()];
-          _importTask(p, t, v);
+        for (final task in raw['backlog'] ?? []) _importTask(p, task, null);
+        for (final task in raw['tasks'] ?? []) {
+          final versionName = task is Map ? task['version'] : null;
+          final key = '$versionName'.trim().toLowerCase();
+          var version = byName[key];
+          if (version == null && key.isNotEmpty) {
+            final prefix = RegExp(r'^v?0*(\d+)$').firstMatch(key);
+            if (prefix != null) {
+              version = byName.entries
+                  .where((entry) {
+                    final match = RegExp(
+                      r'^v?0*(\d)',
+                      caseSensitive: false,
+                    ).firstMatch(entry.key);
+                    return match?.group(1) == prefix.group(1);
+                  })
+                  .map((entry) => entry.value)
+                  .firstOrNull;
+            }
+          }
+          _importTask(p, task, version);
         }
         final active = s.versions
-            .where((v) => v.projectId == p!.id && v.status == 'active')
+            .where(
+              (version) =>
+                  version.projectId == p!.id && version.status == 'active',
+            )
             .toList();
-        for (final v in active.skip(1)) v.status = 'planned';
-        final count = s.versions.where((v) => v.projectId == p!.id).length,
-            tc = projectTasks(s, p.id).length;
+        for (final version in active.skip(1)) version.status = 'planned';
+      }
+      if (list.length > 1) {
         log(
           'import',
-          'Imported “${p.name}” — $count checklist(s), $tc task(s)',
+          'Imported ${list.length} project(s)${replaced > 0 ? ' ($replaced replaced)' : ''}',
+        );
+      } else {
+        final p = s.projects
+            .where(
+              (project) =>
+                  project.name.trim().toLowerCase() ==
+                  '${list.single['name']}'.trim().toLowerCase(),
+            )
+            .first;
+        final count = s.versions
+            .where((version) => version.projectId == p.id)
+            .length;
+        final taskCount = projectTasks(s, p.id).length;
+        log(
+          'import',
+          '${replaced > 0 ? 'Updated' : 'Imported'} “${p.name}” — $count checklist(s), $taskCount task(s)',
           p.id,
         );
       }
+      final success = list.length > 1
+          ? 'Imported ${list.length} project(s)'
+          : 'Imported 1 project(s)';
       rerender();
-      Navigator.pop(context);
+      onSuccess?.call(success);
+      if (closeOnSuccess) Navigator.pop(context);
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not read that JSON: $e')));
+      widget.owner.state = previous;
+      final detail = e is FormatException ? e.message : e.toString();
+      onError?.call('Could not read that JSON: $detail');
+      if (onError == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not read that JSON: $detail')),
+        );
+      }
     }
   }
 
@@ -2355,14 +2654,15 @@ class _PlannerShellState extends State<_PlannerShell> {
         : <String, dynamic>{};
     final title = '${x['title'] ?? ''}'.trim();
     if (title.isEmpty) return;
+    final done = x['done'] == true;
     s.tasks.add(
       Task(
         uid(),
         p.id,
-        x['version'] == null ? v?.id : v?.id,
+        v?.id,
         title,
-        x['done'] == true,
-        x['done'] == true ? nowIso() : null,
+        done,
+        done ? (x['doneAt']?.toString() ?? nowIso()) : null,
         validDate(x['due']),
         ['low', 'normal', 'high'].contains(x['priority'])
             ? x['priority']
@@ -2375,6 +2675,9 @@ class _PlannerShellState extends State<_PlannerShell> {
   void _settings() {
     final selected = s.projects.map((p) => p.id).toSet();
     final text = TextEditingController();
+    var importMode = 'new';
+    var importHint = '';
+    var exportHint = '';
     showDialog(
       context: context,
       builder: (_) => _dialog(
@@ -2433,48 +2736,83 @@ class _PlannerShellState extends State<_PlannerShell> {
               ),
               Wrap(
                 children: [
-                  _primary('Download JSON', () {
+                  _primary('Download JSON', () async {
                     final ps = projects
                         .where((p) => selected.contains(p.id))
                         .toList();
-                    if (ps.isEmpty) return;
+                    if (ps.isEmpty) {
+                      local(
+                        () => exportHint = 'Tick at least one project first.',
+                      );
+                      return;
+                    }
                     final out = ps.map((p) => exportProject(s, p)).toList();
-                    final text = const JsonEncoder.withIndent('  ')
+                    final value = const JsonEncoder.withIndent('  ')
                         .convert(out.length == 1 ? out.first : out);
-                    _saveFile(
-                      out.length == 1
-                          ? '${safeName(ps.first.name)}.json'
-                          : 'project-planner-${localYmd(DateTime.now())}.json',
-                      text,
+                    final name = out.length == 1
+                        ? '${safeName(ps.first.name)}.json'
+                        : 'project-planner-${localYmd(DateTime.now())}.json';
+                    final saved = await _saveFile(name, value);
+                    local(
+                      () => exportHint = saved
+                          ? 'Downloaded'
+                          : 'Download blocked — JSON copied instead.',
                     );
                   }),
-                  _smallButton('Copy JSON', () {
+                  _smallButton(
+                    copiedAction == 'settings-json' ? 'Copied' : 'Copy JSON',
+                    () {
+                      final ps = projects
+                          .where((p) => selected.contains(p.id))
+                          .toList();
+                      if (ps.isEmpty) {
+                        local(
+                          () => exportHint = 'Tick at least one project first.',
+                        );
+                        return;
+                      }
+                      final value = const JsonEncoder.withIndent('  ').convert(
+                        ps.length == 1
+                            ? exportProject(s, ps.first)
+                            : ps.map((p) => exportProject(s, p)).toList(),
+                      );
+                      _copyAction(value, 'settings-json');
+                      local(
+                        () => exportHint =
+                            'Copied ${ps.length} project(s) as JSON.',
+                      );
+                    },
+                  ),
+                  _smallButton('Download .md', () async {
                     final ps = projects
                         .where((p) => selected.contains(p.id))
                         .toList();
-                    if (ps.isNotEmpty)
-                      Clipboard.setData(
-                        ClipboardData(
-                          text: const JsonEncoder.withIndent('  ').convert(
-                            ps.length == 1
-                                ? exportProject(s, ps.first)
-                                : ps.map((p) => exportProject(s, p)).toList(),
-                          ),
-                        ),
+                    if (ps.isEmpty) {
+                      local(
+                        () => exportHint = 'Tick at least one project first.',
                       );
-                  }),
-                  _smallButton('Download .md', () {
-                    final ps = projects
-                        .where((p) => selected.contains(p.id))
-                        .toList();
-                    if (ps.isNotEmpty)
-                      _saveFile(
-                        '${safeName(ps.length == 1 ? ps.first.name : 'project-planner-${localYmd(DateTime.now())}')}.md',
-                        ps.map((p) => mdProject(s, p)).join('\n---\n'),
-                      );
+                      return;
+                    }
+                    final name = ps.length == 1
+                        ? '${safeName(ps.first.name)}.md'
+                        : 'project-planner-${localYmd(DateTime.now())}.md';
+                    final value = ps
+                        .map((p) => mdProject(s, p))
+                        .join('\n\n---\n\n');
+                    final saved = await _saveFile(name, value);
+                    local(
+                      () => exportHint = saved
+                          ? 'Downloaded'
+                          : 'Download blocked — Markdown copied instead.',
+                    );
                   }),
                 ],
               ),
+              if (exportHint.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(exportHint, style: TextStyle(color: c.muted)),
+                ),
               _section('Import'),
               const Text(
                 'Paste JSON or pick a .json file — one project, a list, or a bundle exported above.',
@@ -2489,8 +2827,38 @@ class _PlannerShellState extends State<_PlannerShell> {
                 }
                 local(() {});
               }),
+              _select<String>(importMode, const [
+                DropdownMenuItem(
+                  value: 'new',
+                  child: Text('Add projects (same name updates)'),
+                ),
+                DropdownMenuItem(
+                  value: 'replace',
+                  child: Text('Replace same-name projects'),
+                ),
+              ], (value) => local(() => importMode = value ?? 'new')),
               _input(text, 'Paste JSON', lines: 6),
-              _primary('Import', () => _importText(text.text)),
+              if (importHint.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    importHint,
+                    style: TextStyle(
+                      color: importHint.startsWith('Could not')
+                          ? rose
+                          : c.muted,
+                    ),
+                  ),
+                ),
+              _primary(
+                'Import',
+                () => _importText(
+                  text.text,
+                  closeOnSuccess: false,
+                  onError: (message) => local(() => importHint = message),
+                  onSuccess: (message) => local(() => importHint = message),
+                ),
+              ),
             ],
           ),
         ),
@@ -2513,6 +2881,58 @@ class _PlannerShellState extends State<_PlannerShell> {
       ),
     ),
   );
+}
+
+class PressedFeedback extends StatefulWidget {
+  final Widget Function(bool pressed) builder;
+  const PressedFeedback({super.key, required this.builder});
+
+  @override
+  State<PressedFeedback> createState() => _PressedFeedbackState();
+}
+
+class _PressedFeedbackState extends State<PressedFeedback> {
+  bool pressed = false;
+
+  void _setPressed(bool value) {
+    if (pressed != value) setState(() => pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) => _setPressed(true),
+    onPointerUp: (_) => _setPressed(false),
+    onPointerCancel: (_) => _setPressed(false),
+    child: Transform.translate(
+      offset: pressed ? const Offset(2, 2) : Offset.zero,
+      child: widget.builder(pressed),
+    ),
+  );
+}
+
+class _StripePainter extends CustomPainter {
+  final bool horizontal;
+  final double period;
+  const _StripePainter({required this.horizontal, required this.period});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.black.withValues(alpha: 0.28);
+    if (horizontal) {
+      for (double y = 0; y < size.height; y += period) {
+        canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2), paint);
+      }
+    } else {
+      for (double x = 0; x < size.width; x += period) {
+        canvas.drawRect(Rect.fromLTWH(x, 0, 2, size.height), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StripePainter old) =>
+      old.horizontal != horizontal || old.period != period;
 }
 
 class DotPainter extends CustomPainter {

@@ -16,6 +16,20 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    afterEvaluate {
+        val androidExtension = project.extensions.findByName("android")
+        if (androidExtension != null) {
+            androidExtension.javaClass.methods
+                .firstOrNull { it.name == "setCompileSdk" && it.parameterCount == 1 }
+                ?.invoke(androidExtension, 36)
+            androidExtension.javaClass.methods
+                .firstOrNull { it.name == "setNdkVersion" && it.parameterCount == 1 }
+                ?.invoke(androidExtension, "30.0.16248370")
+        }
+    }
+}
+
+subprojects {
     project.evaluationDependsOn(":app")
 }
 
