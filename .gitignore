@@ -1,0 +1,46 @@
+Commands.md
+Clone Prompt.md
+/made in rool/
+
+# deps
+node_modules/
+
+# env (never commit real values)
+.env
+.env.local
+.env.*.local
+
+# builds
+dist/
+build/
+out/
+.vercel/
+*.tsbuildinfo
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# editor / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# flutter
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/.packages
+flutter_app/android/.gradle/
+flutter_app/android/local.properties
+flutter_app/android/key.properties
+flutter_app/*.iml
+*.keystore
+*.jks
+
+# python (the original Rool app, if it has any)
+__pycache__/
+*.pyc
