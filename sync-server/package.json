@@ -24,7 +24,7 @@
   "packageManager": "pnpm@12.31.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "dependencies": {
     "cors": "^2.8.6",
