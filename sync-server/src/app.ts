@@ -1,0 +1,197 @@
+import express, { type Request, type Response, type NextFunction } from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import { authMiddleware, googleTokenVerifier, type AuthUser, type VerifyToken } from "./auth.js";
+import { pool, type Database, type Queryable, type TransactionClient } from "./db.js";
+
+dotenv.config();
+
+const syncTables = ["projects", "versions", "tasks", "history"] as const;
+type SyncTable = (typeof syncTables)[number];
+type Row = Record<string, unknown>;
+type SyncChanges = Record<SyncTable, Row[]>;
+
+const fields: Record<SyncTable, string[]> = {
+  projects: ["name", "desc", "status", "created_at", "updated_at", "deleted_at"],
+  versions: ["project_id", "name", "goal", "target", "status", "shipped_at", "updated_at", "deleted_at"],
+  tasks: ["project_id", "version_id", "title", "done", "done_at", "due", "priority", "created_at", "position", "updated_at", "deleted_at"],
+  history: ["project_id", "at", "kind", "text", "deleted_at", "updated_at"],
+};
+
+function emptyChanges(): SyncChanges {
+  return { projects: [], versions: [], tasks: [], history: [] };
+}
+
+function userFrom(res: Response): AuthUser {
+  return res.locals.user as AuthUser;
+}
+
+function isRow(value: unknown): value is Row {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseChanges(value: unknown): SyncChanges {
+  if (!isRow(value)) throw new Error("changes must be an object");
+  const result = emptyChanges();
+  for (const table of syncTables) {
+    const rows = value[table];
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows) || !rows.every(isRow)) throw new Error(`${table} must be an array of objects`);
+    result[table] = rows;
+  }
+  return result;
+}
+
+function validateRow(row: Row, table: SyncTable): string {
+  if (typeof row.id !== "string" || row.id.length === 0) throw new Error(`${table} row requires a non-empty id`);
+  if (typeof row.updated_at !== "string" && !(row.updated_at instanceof Date)) {
+    throw new Error(`${table}/${row.id} requires updated_at`);
+  }
+  if (table !== "projects" && typeof row.project_id !== "string") {
+    throw new Error(`${table}/${row.id} requires project_id`);
+  }
+  return row.id;
+}
+
+async function ownedProjectIds(db: Queryable, userId: string, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const result = await db.query<{ id: string }>(
+    "SELECT id FROM projects WHERE user_id = $1 AND id = ANY($2::text[])",
+    [userId, ids],
+  );
+  return new Set(result.rows.map((row) => row.id));
+}
+
+async function rejectForeignIds(db: Queryable, userId: string, table: SyncTable, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const result = await db.query<{ id: string }>(
+    `SELECT id FROM ${table} WHERE id = ANY($1::text[]) AND user_id <> $2 LIMIT 1`,
+    [ids, userId],
+  );
+  if (result.rows.length > 0) {
+    const error = new Error(`${table}/${result.rows[0].id} belongs to another user`);
+    error.name = "Forbidden";
+    throw error;
+  }
+}
+
+async function upsertRows(db: TransactionClient, userId: string, table: SyncTable, rows: Row[]): Promise<void> {
+  for (const row of rows) {
+    const id = validateRow(row, table);
+    const rowFields = fields[table];
+    const columns = ["id", "user_id", ...rowFields];
+    const values: unknown[] = [id, userId, ...rowFields.map((field) => row[field] ?? null)];
+    const placeholders = values.map((_, index) => `$${index + 1}`).join(", ");
+    const assignments = rowFields.map((field) => `"${field}" = EXCLUDED."${field}"`).join(", ");
+    await db.query(
+      `INSERT INTO ${table} (${columns.map((column) => `"${column}"`).join(", ")})
+       VALUES (${placeholders})
+       ON CONFLICT (id) DO UPDATE SET ${assignments}
+       WHERE ${table}.user_id = $2 AND EXCLUDED.updated_at >= ${table}.updated_at`,
+      values,
+    );
+  }
+}
+
+async function selectIds(db: Queryable, userId: string, table: SyncTable, ids: string[]): Promise<Row[]> {
+  if (ids.length === 0) return [];
+  const result = await db.query<Row>(
+    `SELECT * FROM ${table} WHERE user_id = $1 AND id = ANY($2::text[]) ORDER BY updated_at, id`,
+    [userId, ids],
+  );
+  return result.rows;
+}
+
+async function selectSince(db: Queryable, userId: string, table: SyncTable, since: string): Promise<Row[]> {
+  const result = await db.query<Row>(
+    `SELECT * FROM ${table} WHERE user_id = $1 AND updated_at > $2::timestamptz ORDER BY updated_at, id`,
+    [userId, since],
+  );
+  return result.rows;
+}
+
+export interface AppOptions {
+  db?: Database;
+  verifyToken?: VerifyToken;
+}
+
+export function createApp(options: AppOptions = {}) {
+  const db: Database = options.db ?? (pool as unknown as Database);
+  const verifyToken = options.verifyToken ?? googleTokenVerifier(process.env.GOOGLE_CLIENT_ID);
+  const app = express();
+
+  app.use(cors({ origin: process.env.ALLOWED_ORIGIN, credentials: false }));
+  app.use(express.json({ limit: "2mb" }));
+  app.use(authMiddleware(db, verifyToken));
+
+  app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
+  app.get("/api/sync", async (req, res, next) => {
+    try {
+      const since = req.query.since;
+      if (typeof since !== "string" || Number.isNaN(Date.parse(since))) {
+        res.status(400).json({ error: "since must be a valid ISO timestamp" });
+        return;
+      }
+      const userId = userFrom(res).id;
+      const [projects, versions, tasks, history] = await Promise.all(
+        syncTables.map((table) => selectSince(db, userId, table, since)),
+      );
+      const serverTime = (await db.query<{ server_time: string }>("SELECT now() AS server_time")).rows[0].server_time;
+      res.json({ serverTime, projects, versions, tasks, history });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/sync", async (req, res, next) => {
+    let client: TransactionClient | undefined;
+    try {
+      const changes = parseChanges(req.body?.changes);
+      const userId = userFrom(res).id;
+      for (const table of syncTables) {
+        const ids = changes[table].map((row) => validateRow(row, table));
+        await rejectForeignIds(db, userId, table, ids);
+      }
+      const projectRefs = syncTables
+        .filter((table) => table !== "projects")
+        .flatMap((table) => changes[table].map((row) => row.project_id).filter((id): id is string => typeof id === "string"));
+      const owned = await ownedProjectIds(db, userId, [...new Set(projectRefs)]);
+      if (projectRefs.some((id) => !owned.has(id))) {
+        res.status(403).json({ error: "Row references a project not owned by the caller" });
+        return;
+      }
+
+      const transaction = await db.connect();
+      client = transaction;
+      await transaction.query("BEGIN");
+      const serverTime = (await transaction.query<{ server_time: string }>("SELECT now() AS server_time")).rows[0].server_time;
+      for (const table of syncTables) await upsertRows(transaction, userId, table, changes[table]);
+      await transaction.query("COMMIT");
+
+      const response = emptyChanges();
+      for (const table of syncTables) {
+        response[table] = await selectIds(db, userId, table, changes[table].map((row) => row.id as string));
+      }
+      res.json({ serverTime, ...response });
+    } catch (error) {
+      if (client) {
+        try { await client.query("ROLLBACK"); } catch { /* preserve original error */ }
+      }
+      next(error);
+    } finally {
+      client?.release();
+    }
+  });
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const message = error instanceof Error ? error.message : "Internal server error";
+    const status = error instanceof Error && error.name === "Forbidden"
+      ? 403
+      : message.includes("requires") || message.includes("must be") ? 400 : 500;
+    res.status(status).json({ error: message });
+  });
+  return app;
+}
+
+export default createApp();
