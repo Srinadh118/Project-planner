@@ -24,7 +24,7 @@ function pgliteDatabase(db: PGlite): Database {
   };
 }
 
-async function request(app: ReturnType<typeof createApp>, method: string, url: string, body?: unknown, token = "user-a") {
+async function request(app: ReturnType<typeof createApp>, method: string, url: string, body?: unknown, token: string | null = "user-a") {
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
@@ -32,7 +32,10 @@ async function request(app: ReturnType<typeof createApp>, method: string, url: s
   try {
     const response = await fetch(`http://127.0.0.1:${address.port}${url}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: {
+        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
+        "Content-Type": "application/json",
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: response.status, body: await response.json() as Record<string, unknown> };
@@ -60,6 +63,15 @@ describe("sync API", () => {
 
   afterEach(async () => {
     await db.close();
+  });
+
+  it("allows unauthenticated health checks but protects sync", async () => {
+    const health = await request(app, "GET", "/api/health", undefined, null);
+    expect(health.status).toBe(200);
+    expect(health.body).toEqual({ ok: true });
+
+    const sync = await request(app, "GET", "/api/sync?since=2024-01-01T00:00:00.000Z", undefined, null);
+    expect(sync.status).toBe(401);
   });
 
   it("isolates reads between users", async () => {

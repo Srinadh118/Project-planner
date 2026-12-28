@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run test",
     "build": "tsc",
     "dev": "tsx watch src/dev.ts",
     "typecheck": "tsc --noEmit",
