@@ -48,6 +48,7 @@ class _PlannerAppState extends State<PlannerApp> {
   @override
   void initState() {
     super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _load();
   }
 
@@ -208,112 +209,117 @@ class _PlannerShellState extends State<_PlannerShell> {
         : 'Projects';
     return Scaffold(
       backgroundColor: c.paper,
-      body: Stack(
-        children: [
-          Positioned.fill(child: CustomPaint(painter: DotPainter(c.grid))),
-          Column(
-            children: [
-              Container(
-                height: 66,
-                decoration: BoxDecoration(
-                  color: c.bar,
-                  border: const Border(
-                    bottom: BorderSide(color: rose, width: 4),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(child: CustomPaint(painter: DotPainter(c.grid))),
+            Column(
+              children: [
+                Container(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    InkWell(
-                      onTap: _settings,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 7,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'PROJECT PLANNER',
-                              style: TextStyle(
-                                fontFamily: 'PressStart2P',
-                                fontSize: 8,
-                                color: rose,
+                  height: 66 + MediaQuery.of(context).padding.top,
+                  decoration: BoxDecoration(
+                    color: c.bar,
+                    border: const Border(
+                      bottom: BorderSide(color: rose, width: 4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: _settings,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 15,
+                            vertical: 7,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'PROJECT PLANNER',
+                                style: TextStyle(
+                                  fontFamily: 'PressStart2P',
+                                  fontSize: 8,
+                                  color: rose,
+                                ),
                               ),
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  title,
-                                  style: TextStyle(
-                                    fontFamily: 'PixelifySans',
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
+                              Row(
+                                children: [
+                                  Text(
+                                    title,
+                                    style: TextStyle(
+                                      fontFamily: 'PixelifySans',
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: c.barFg,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  PixelSprite(
+                                    rows: const [
+                                      '..X...X..',
+                                      '.XXX.XXX.',
+                                      '..XXXXX..',
+                                      'XXX.X.XXX',
+                                      '..XXXXX..',
+                                      '.XXX.XXX.',
+                                      '..X...X..',
+                                    ],
+                                    cell: 3,
                                     color: c.barFg,
                                   ),
-                                ),
-                                const SizedBox(width: 9),
-                                PixelSprite(
-                                  rows: const [
-                                    '..X...X..',
-                                    '.XXX.XXX.',
-                                    '..XXXXX..',
-                                    'XXX.X.XXX',
-                                    '..XXXXX..',
-                                    '.XXX.XXX.',
-                                    '..X...X..',
-                                  ],
-                                  cell: 3,
-                                  color: c.barFg,
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      widget.owner.saved ? 'SAVED' : 'NOT SAVED',
-                      style: TextStyle(
-                        fontFamily: 'PressStart2P',
-                        fontSize: 7,
-                        color: widget.owner.saved ? c.grid : rose,
+                      const Spacer(),
+                      Text(
+                        widget.owner.saved ? 'SAVED' : 'NOT SAVED',
+                        style: TextStyle(
+                          fontFamily: 'PressStart2P',
+                          fontSize: 7,
+                          color: widget.owner.saved ? c.grid : rose,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
+                      const SizedBox(width: 12),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                      child: _content(),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        child: _content(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Container(
-                height: 68,
-                decoration: BoxDecoration(
-                  color: c.paper,
-                  border: Border(top: BorderSide(color: c.ink, width: 3)),
+                Container(
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: c.paper,
+                    border: Border(top: BorderSide(color: c.ink, width: 3)),
+                  ),
+                  child: Row(
+                    children: [
+                      _tab('/projects', 'Projects', Icons.dashboard_outlined),
+                      _tab('/summary', 'Summary', Icons.bar_chart),
+                      _tab('/history', 'History', Icons.access_time),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    _tab('/projects', 'Projects', Icons.dashboard_outlined),
-                    _tab('/summary', 'Summary', Icons.bar_chart),
-                    _tab('/history', 'History', Icons.access_time),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1731,10 +1737,13 @@ class _PlannerShellState extends State<_PlannerShell> {
     String hint, {
     int max = 300,
     int lines = 1,
+    TextInputType? type,
   }) => TextField(
     controller: ctrl,
     maxLength: max,
     maxLines: lines,
+    minLines: lines,
+    keyboardType: type,
     style: TextStyle(color: c.ink),
     decoration: InputDecoration(
       counterText: '',
@@ -1814,9 +1823,9 @@ class _PlannerShellState extends State<_PlannerShell> {
         side: BorderSide(width: 2),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+        constraints: const BoxConstraints(maxWidth: 560),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1844,67 +1853,118 @@ class _PlannerShellState extends State<_PlannerShell> {
     );
   }
 
+  void _push(String title, Widget body) {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (context, animation, secondaryAnimation) => Scaffold(
+          backgroundColor: c.paper,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(66),
+            child: Container(
+              padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
+              decoration: BoxDecoration(
+                color: c.bar,
+                border: const Border(bottom: BorderSide(color: rose, width: 4)),
+              ),
+              child: AppBar(
+                title: Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'PixelifySans',
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: _squareButton('X', () => Navigator.pop(context)),
+              ),
+            ),
+          ),
+          body: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: DotPainter(c.grid)),
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: body,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _projectDialog() {
     final n = TextEditingController(),
         d = TextEditingController(),
         v = TextEditingController(),
         target = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (_) => _dialog(
-        'New project',
-        Column(
-          children: [
-            _label('Project name'),
-            _input(n, 'Project name', max: 80),
-            _label('Description'),
-            _input(d, 'Description', max: 140),
-            _label('First checklist name'),
-            _input(v, 'v1', max: 40),
-            _label('Target date'),
-            _dateField(target, setState),
-            const SizedBox(height: 15),
-            Align(
-              alignment: Alignment.centerRight,
-              child: _primary('Create project', () {
-                if (n.text.trim().isEmpty) return;
-                final p = Project(
-                  uid(),
-                  n.text.trim(),
-                  d.text,
-                  'active',
-                  nowIso(),
-                );
-                s.projects.add(p);
-                log('project', 'Started project “${p.name}”', p.id);
-                if (v.text.trim().isNotEmpty) {
-                  final x = Version(
-                    uid(),
-                    p.id,
-                    v.text.trim(),
-                    ' ',
-                    target.text,
-                    'active',
-                    nowIso(),
-                    null,
-                  );
-                  x.goal = '';
-                  s.versions.add(x);
-                  log(
-                    'version',
-                    target.text.isEmpty
-                        ? 'Added checklist ${x.name}'
-                        : 'Set target for ${x.name} — ${fmtDate(target.text)}',
-                    p.id,
-                  );
-                }
-                rerender();
-                Navigator.pop(context);
-                nav('/project/${p.id}');
-              }),
-            ),
-          ],
-        ),
+    _push(
+      'New project',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _label('Project name'),
+          _input(n, 'Project name', max: 80),
+          const SizedBox(height: 20),
+          _label('Description'),
+          _input(
+            d,
+            'Description',
+            max: 1000,
+            lines: 3,
+            type: TextInputType.multiline,
+          ),
+          const SizedBox(height: 20),
+          _label('First checklist name'),
+          _input(v, 'v1', max: 40),
+          const SizedBox(height: 20),
+          _label('Target date'),
+          _dateField(target, setState),
+          const SizedBox(height: 24),
+          _primary('Create project', () {
+            if (n.text.trim().isEmpty) return;
+            final p = Project(uid(), n.text.trim(), d.text, 'active', nowIso());
+            s.projects.add(p);
+            log('project', 'Started project “${p.name}”', p.id);
+            if (v.text.trim().isNotEmpty) {
+              final x = Version(
+                uid(),
+                p.id,
+                v.text.trim(),
+                ' ',
+                target.text,
+                'active',
+                nowIso(),
+                null,
+              );
+              x.goal = '';
+              s.versions.add(x);
+              log(
+                'version',
+                target.text.isEmpty
+                    ? 'Added checklist ${x.name}'
+                    : 'Set target for ${x.name} — ${fmtDate(target.text)}',
+                p.id,
+              );
+            }
+            rerender();
+            Navigator.pop(context);
+            nav('/project/${p.id}');
+          }),
+        ],
       ),
     );
   }
@@ -1913,50 +1973,41 @@ class _PlannerShellState extends State<_PlannerShell> {
     final n = TextEditingController(text: _suggested(p)),
         g = TextEditingController(),
         d = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (_) => _dialog(
-        'New checklist',
-        Column(
-          children: [
-            _label('Checklist name'),
-            _input(n, 'v1', max: 40),
-            _label('Goal'),
-            _input(g, 'Goal', max: 300, lines: 2),
-            _label('Target date'),
-            _dateField(d, setState),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: _primary('Save', () {
-                if (n.text.trim().isEmpty) return;
-                final active = !s.versions.any(
-                  (v) => v.projectId == p.id && v.status == 'active',
-                );
-                final v = Version(
-                  uid(),
-                  p.id,
-                  n.text.trim(),
-                  g.text,
-                  d.text,
-                  active ? 'active' : 'planned',
-                  nowIso(),
-                  null,
-                );
-                s.versions.add(v);
-                log(
-                  'version',
-                  d.text.isEmpty
-                      ? 'Added checklist ${v.name}'
-                      : 'Set target for ${v.name} — ${fmtDate(d.text)}',
-                  p.id,
-                );
-                rerender();
-                Navigator.pop(context);
-              }),
-            ),
-          ],
-        ),
+    _push(
+      'New checklist',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _label('Checklist name'),
+          _input(n, 'v1', max: 40),
+          const SizedBox(height: 20),
+          _label('Goal'),
+          _input(g, 'Goal', max: 3000, lines: 3, type: TextInputType.multiline),
+          const SizedBox(height: 20),
+          _label('Target date'),
+          _dateField(d, setState),
+          const SizedBox(height: 24),
+          _primary('Save', () {
+            if (n.text.trim().isEmpty) return;
+            final active = !s.versions.any(
+              (v) => v.projectId == p.id && v.status == 'active',
+            );
+            final v = Version(
+              uid(),
+              p.id,
+              n.text.trim(),
+              g.text,
+              d.text,
+              active ? 'active' : 'planned',
+              nowIso(),
+              null,
+            );
+            s.versions.add(v);
+            log('version', 'Added checklist ${v.name}', p.id);
+            rerender();
+            Navigator.pop(context);
+          }),
+        ],
       ),
     );
   }
@@ -1975,52 +2026,59 @@ class _PlannerShellState extends State<_PlannerShell> {
     final n = TextEditingController(text: p.name),
         d = TextEditingController(text: p.desc);
     String st = p.status;
-    showDialog(
-      context: context,
-      builder: (_) => _dialog(
-        'Project settings',
-        StatefulBuilder(
-          builder: (context, local) => Column(
-            children: [
-              _label('Project name'),
-              _input(n, 'Project name', max: 80),
-              _label('Description'),
-              _input(d, 'Description', max: 140),
-              _label('Status'),
-              _select<String>(st, const [
-                DropdownMenuItem(value: 'active', child: Text('Active')),
-                DropdownMenuItem(value: 'paused', child: Text('Paused')),
-                DropdownMenuItem(value: 'done', child: Text('Done')),
-              ], (x) => local(() => st = x ?? st)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 7,
-                children: [
-                  _smallButton('Delete', () => _confirmDeleteProject(p)),
-                  _smallButton('Export JSON', () => _jsonDialog(p)),
-                  _smallButton('Export .md', () => _projectMdDialog(p)),
-                  _smallButton('Import JSON', _importDialog),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  _smallButton('Cancel', () => Navigator.pop(context)),
-                  const SizedBox(width: 7),
-                  _primary('Save', () {
-                    if (n.text.trim().isEmpty) return;
-                    p.name = n.text.trim();
-                    p.desc = d.text;
-                    p.status = st;
-                    log('project', 'Updated project “${p.name}”', p.id);
-                    rerender();
-                    Navigator.pop(context);
-                  }),
-                ],
-              ),
-            ],
-          ),
+    _push(
+      'Project settings',
+      StatefulBuilder(
+        builder: (context, local) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _label('Project name'),
+            _input(n, 'Project name', max: 80),
+            const SizedBox(height: 20),
+            _label('Description'),
+            _input(
+              d,
+              'Description',
+              max: 1000,
+              lines: 3,
+              type: TextInputType.multiline,
+            ),
+            const SizedBox(height: 20),
+            _label('Status'),
+            _select<String>(st, const [
+              DropdownMenuItem(value: 'active', child: Text('Active')),
+              DropdownMenuItem(value: 'paused', child: Text('Paused')),
+              DropdownMenuItem(value: 'done', child: Text('Done')),
+            ], (x) => local(() => st = x ?? st)),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _smallButton('Delete', () => _confirmDeleteProject(p)),
+                _smallButton('Export JSON', () => _jsonDialog(p)),
+                _smallButton('Export .md', () => _projectMdDialog(p)),
+                _smallButton('Import JSON', _importDialog),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _smallButton('Cancel', () => Navigator.pop(context)),
+                const SizedBox(width: 8),
+                _primary('Save', () {
+                  if (n.text.trim().isEmpty) return;
+                  p.name = n.text.trim();
+                  p.desc = d.text;
+                  p.status = st;
+                  log('project', 'Updated project “${p.name}”', p.id);
+                  rerender();
+                  Navigator.pop(context);
+                }),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2036,10 +2094,12 @@ class _PlannerShellState extends State<_PlannerShell> {
             const Text(
               'Its checklists, tasks and history for that project go too. This cannot be undone.',
             ),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _smallButton('Cancel', () => Navigator.pop(context)),
+                const SizedBox(width: 8),
                 _primary('Delete', () {
                   deleteProject(s, p);
                   rerender();
@@ -2059,54 +2119,65 @@ class _PlannerShellState extends State<_PlannerShell> {
         g = TextEditingController(text: v.goal),
         d = TextEditingController(text: v.target);
     String st = v.status;
-    showDialog(
-      context: context,
-      builder: (_) => _dialog(
-        'Edit checklist',
-        StatefulBuilder(
-          builder: (context, local) => Column(
-            children: [
-              _label('Checklist name'),
-              _input(n, 'v1', max: 40),
-              _label('Goal'),
-              _input(g, 'Goal', max: 300, lines: 2),
-              _label('Target date'),
-              _dateField(d, local),
-              _label('Status'),
-              _select<String>(st, const [
-                DropdownMenuItem(value: 'planned', child: Text('Planned')),
-                DropdownMenuItem(value: 'active', child: Text('Active')),
-                DropdownMenuItem(value: 'shipped', child: Text('Shipped')),
-              ], (x) => local(() => st = x ?? st)),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _smallButton('Delete', () => _confirmDeleteVersion(p, v)),
-                  const Spacer(),
-                  _smallButton('Cancel', () => Navigator.pop(context)),
-                  const SizedBox(width: 7),
-                  _primary('Save', () {
-                    if (n.text.trim().isEmpty) return;
-                    if (st == 'active')
-                      for (final x in s.versions.where(
-                        (x) =>
-                            x.projectId == p.id &&
-                            x.id != v.id &&
-                            x.status == 'active',
-                      ))
-                        x.status = 'planned';
-                    v.name = n.text.trim();
-                    v.goal = g.text;
-                    v.target = d.text;
-                    v.status = st;
-                    log('version', 'Updated checklist ${v.name}', p.id);
-                    rerender();
-                    Navigator.pop(context);
-                  }),
-                ],
-              ),
-            ],
-          ),
+    _push(
+      'Edit checklist',
+      StatefulBuilder(
+        builder: (context, local) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _label('Checklist name'),
+            _input(n, 'v1', max: 40),
+            const SizedBox(height: 20),
+            _label('Goal'),
+            _input(
+              g,
+              'Goal',
+              max: 3000,
+              lines: 3,
+              type: TextInputType.multiline,
+            ),
+            const SizedBox(height: 20),
+            _label('Target date'),
+            _dateField(d, local),
+            const SizedBox(height: 20),
+            _label('Status'),
+            _select<String>(st, const [
+              DropdownMenuItem(value: 'planned', child: Text('Planned')),
+              DropdownMenuItem(value: 'active', child: Text('Active')),
+              DropdownMenuItem(value: 'shipped', child: Text('Shipped')),
+            ], (x) => local(() => st = x ?? st)),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _smallButton('Delete', () => _confirmDeleteVersion(p, v)),
+                const Spacer(),
+                _smallButton('Cancel', () => Navigator.pop(context)),
+                const SizedBox(width: 8),
+                _primary('Save', () {
+                  if (n.text.trim().isEmpty) return;
+                  if (st == 'active') {
+                    for (final x in s.versions.where(
+                      (x) =>
+                          x.projectId == p.id &&
+                          x.id != v.id &&
+                          x.status == 'active',
+                    )) {
+                      x.status = 'planned';
+                    }
+                  }
+                  v.name = n.text.trim();
+                  v.goal = g.text;
+                  v.target = d.text;
+                  v.status = st;
+                  log('version', 'Updated checklist ${v.name}', p.id);
+                  rerender();
+                  Navigator.pop(context);
+                }),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2122,10 +2193,12 @@ class _PlannerShellState extends State<_PlannerShell> {
             Text(
               'Its ${versionTasks(s, v.id).length} task(s) go too. This cannot be undone.',
             ),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _smallButton('Cancel', () => Navigator.pop(context)),
+                const SizedBox(width: 8),
                 _primary('Delete', () {
                   deleteChecklist(s, p, v);
                   rerender();
@@ -2141,59 +2214,64 @@ class _PlannerShellState extends State<_PlannerShell> {
   }
 
   void _taskDialog(Project p, Task t) {
-    final n = TextEditingController(text: t.title),
-        d = TextEditingController(text: t.due);
-    String? vid = t.versionId;
-    String pri = t.priority;
-    final vs = orderedVersions(
+    final title = TextEditingController(text: t.title);
+    final due = TextEditingController(text: t.due);
+    String? versionId = t.versionId;
+    String priority = t.priority;
+    final versions = orderedVersions(
       s,
       p.id,
     ).where((v) => v.status != 'shipped').toList();
-    showDialog(
-      context: context,
-      builder: (_) => _dialog(
-        'Edit task',
-        StatefulBuilder(
-          builder: (context, local) => Column(
-            children: [
-              _label('Title'),
-              _input(n, 'Title', max: 160),
-              _label('Checklist'),
-              _select<String?>(vid, [
-                const DropdownMenuItem(value: null, child: Text('Backlog')),
-                ...vs.map(
-                  (v) => DropdownMenuItem(value: v.id, child: Text(v.name)),
-                ),
-              ], (x) => local(() => vid = x)),
-              _label('Due date'),
-              _dateField(d, local),
-              _label('Priority'),
-              _select<String>(pri, const [
-                DropdownMenuItem(value: 'low', child: Text('Low')),
-                DropdownMenuItem(value: 'normal', child: Text('Normal')),
-                DropdownMenuItem(value: 'high', child: Text('High')),
-              ], (x) => local(() => pri = x ?? pri)),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _smallButton('Delete', () => _confirmDeleteTask(p, t)),
-                  const Spacer(),
-                  _smallButton('Cancel', () => Navigator.pop(context)),
-                  const SizedBox(width: 7),
-                  _primary('Save', () {
-                    if (n.text.trim().isEmpty) return;
-                    t.title = n.text.trim();
-                    t.versionId = vid;
-                    t.due = d.text;
-                    t.priority = pri;
-                    log('task', 'Updated task “${t.title}”', p.id);
-                    rerender();
-                    Navigator.pop(context);
-                  }),
-                ],
+    _push(
+      'Edit task',
+      StatefulBuilder(
+        builder: (context, local) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _label('Title'),
+            _input(title, 'Title', max: 160),
+            const SizedBox(height: 20),
+            _label('Checklist'),
+            _select<String?>(versionId, [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Backlog'),
               ),
-            ],
-          ),
+              ...versions.map(
+                (v) =>
+                    DropdownMenuItem<String?>(value: v.id, child: Text(v.name)),
+              ),
+            ], (value) => local(() => versionId = value)),
+            const SizedBox(height: 20),
+            _label('Due date'),
+            _dateField(due, local),
+            const SizedBox(height: 20),
+            _label('Priority'),
+            _select<String>(priority, const [
+              DropdownMenuItem(value: 'low', child: Text('Low')),
+              DropdownMenuItem(value: 'normal', child: Text('Normal')),
+              DropdownMenuItem(value: 'high', child: Text('High')),
+            ], (value) => local(() => priority = value ?? 'normal')),
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _smallButton('Delete', () => _confirmDeleteTask(p, t)),
+                _smallButton('Cancel', () => Navigator.pop(context)),
+                _primary('Save', () {
+                  if (title.text.trim().isEmpty) return;
+                  t.title = title.text.trim();
+                  t.versionId = versionId;
+                  t.due = due.text;
+                  t.priority = priority;
+                  log('task', 'Updated task “${t.title}”', p.id);
+                  rerender();
+                  Navigator.pop(context);
+                }),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2207,10 +2285,12 @@ class _PlannerShellState extends State<_PlannerShell> {
         Column(
           children: [
             const Text('This task is removed from the checklist.'),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 _smallButton('Cancel', () => Navigator.pop(context)),
+                const SizedBox(width: 8),
                 _primary('Delete', () {
                   s.tasks.remove(t);
                   log('task', 'Deleted task “${t.title}”', p.id);
@@ -2421,6 +2501,8 @@ class _PlannerShellState extends State<_PlannerShell> {
   void _importDialog() {
     final input = TextEditingController();
     var error = '';
+    String? selectedFile;
+    String? selectedSize;
     showDialog(
       context: context,
       builder: (_) => _dialog(
@@ -2437,14 +2519,36 @@ class _PlannerShellState extends State<_PlannerShell> {
                   allowedExtensions: ['json'],
                 );
                 if (x.isNotEmpty) {
-                  input.text = utf8.decode(await x.first.readAsBytes());
-                  local(() => error = '');
+                  final file = x.first;
+                  final bytes = await file.readAsBytes();
+                  var content = utf8.decode(bytes, allowMalformed: true);
+                  content = _cleanImportText(content);
+                  if (content.trim().isEmpty) {
+                    local(
+                      () => error =
+                          'That file is empty — pick the exported .json again.',
+                    );
+                    return;
+                  }
+                  input.text = content;
+                  local(() {
+                    error = '';
+                    selectedFile = file.name;
+                    selectedSize =
+                        '${(bytes.length / 1024).toStringAsFixed(1)} KB';
+                  });
                 }
               }),
+              if (selectedFile != null)
+                Text(
+                  'Selected: $selectedFile · $selectedSize',
+                  style: TextStyle(color: c.muted),
+                ),
               _input(
                 input,
                 '{ "name": "My app", "versions": [ { "name": "v1", "target": "2027-01-15", "tasks": [ { "title": "Login" } ] } ] }',
                 lines: 8,
+                type: TextInputType.multiline,
               ),
               if (error.isNotEmpty)
                 Align(
@@ -2465,6 +2569,13 @@ class _PlannerShellState extends State<_PlannerShell> {
     );
   }
 
+  String _cleanImportText(String text) {
+    var value = text.replaceFirst('\uFEFF', '').trim();
+    final fenced = RegExp(r'^```(?:json)?\s*([\s\S]*?)\s*```$')
+        .firstMatch(value);
+    return fenced?.group(1)?.trim() ?? value;
+  }
+
   void _importText(
     String text, {
     bool closeOnSuccess = true,
@@ -2473,7 +2584,7 @@ class _PlannerShellState extends State<_PlannerShell> {
   }) {
     final previous = s;
     try {
-      final decoded = jsonDecode(text);
+      final decoded = jsonDecode(_cleanImportText(text));
       final list = decoded is List
           ? decoded
           : decoded is Map && decoded['projects'] is List
@@ -2678,6 +2789,8 @@ class _PlannerShellState extends State<_PlannerShell> {
     var importMode = 'new';
     var importHint = '';
     var exportHint = '';
+    String? selectedFile;
+    String? selectedSize;
     showDialog(
       context: context,
       builder: (_) => _dialog(
@@ -2823,10 +2936,32 @@ class _PlannerShellState extends State<_PlannerShell> {
                   allowedExtensions: ['json'],
                 );
                 if (x.isNotEmpty) {
-                  text.text = utf8.decode(await x.first.readAsBytes());
+                  final file = x.first;
+                  final bytes = await file.readAsBytes();
+                  final content = _cleanImportText(
+                    utf8.decode(bytes, allowMalformed: true),
+                  );
+                  if (content.trim().isEmpty) {
+                    local(
+                      () => importHint =
+                          'That file is empty — pick the exported .json again.',
+                    );
+                  } else {
+                    text.text = content;
+                    local(() {
+                      selectedFile = file.name;
+                      selectedSize =
+                          '${(bytes.length / 1024).toStringAsFixed(1)} KB';
+                      importHint = '';
+                    });
+                  }
                 }
-                local(() {});
               }),
+              if (selectedFile != null)
+                Text(
+                  'Selected: $selectedFile · $selectedSize',
+                  style: TextStyle(color: c.muted),
+                ),
               _select<String>(importMode, const [
                 DropdownMenuItem(
                   value: 'new',
@@ -2837,7 +2972,12 @@ class _PlannerShellState extends State<_PlannerShell> {
                   child: Text('Replace same-name projects'),
                 ),
               ], (value) => local(() => importMode = value ?? 'new')),
-              _input(text, 'Paste JSON', lines: 6),
+              _input(
+                text,
+                'Paste JSON',
+                lines: 6,
+                type: TextInputType.multiline,
+              ),
               if (importHint.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 5),

@@ -1,0 +1,39 @@
+# Android build rules
+
+All Android builds in this repo go through `tools/build_android.ps1`. Never run `flutter build apk`, `flutter build appbundle`, `gradlew`, or `flutter install` directly — the script sets the D: drive paths (JAVA_HOME, TEMP/TMP) and the caches only work correctly that way.
+
+## How to build
+
+Run from `flutter_app/` (PowerShell):
+
+    .\tools\build_android.ps1 --debug
+    .\tools\build_android.ps1 --release
+
+Arguments are passed straight through to `flutter build apk`.
+
+- Debug APK: `build/app/outputs/flutter-apk/app-debug.apk`
+- Release APK: `build/app/outputs/flutter-apk/app-release.apk`
+
+## Environment (already set on this machine, do not change)
+
+- Android SDK: `D:\Apps\dev\Android\Sdk`
+- Flutter SDK: on `D:` (on PATH)
+- `GRADLE_USER_HOME=D:\AndroidDevelopment\gradle`
+- `PUB_CACHE=D:\AndroidDevelopment\pub-cache`
+- `ANDROID_AVD_HOME=D:\AndroidDevelopment\avd`
+- `TEMP`/`TMP` → `D:\AndroidDevelopment\temp` (set by the script)
+- NDK: `30.0.16248370` (set in `android/app/build.gradle.kts`)
+
+C: is nearly full (~10 GB free). Never write caches, builds or downloads to C:. Do not create files under `%USERPROFILE%` or `%LOCALAPPDATA%`.
+
+## Build failures
+
+- "Timeout waiting to lock ... journal-1.lock": a Gradle daemon is still running — `cd android; .\gradlew.bat --stop`, close Android Studio, then rebuild.
+- Do not change `ndkVersion` or reinstall SDK components.
+- If `flutter` or `adb` is "not found", the terminal was opened before the env vars were set — reopen it; do not add new PATH entries.
+
+## Testing budget
+
+- Allowed per change: `flutter analyze`, `flutter test`.
+- Do NOT start emulators, run adb, or install on a device — the human tests on device.
+- Run the build script only once, at the end of a change, to confirm it compiles.
