@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { syncStore, type StorageLike } from './api'
+import { readSession, saveSession, syncStore, type StorageLike } from './api'
 import type { PlannerStore } from './planner'
 
 const store = (): PlannerStore => ({
@@ -18,6 +18,14 @@ function memoryStorage(): StorageLike {
 }
 function response(body: unknown, status = 200): Response { return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }) }
 const session = { token: 'token', exp: Math.floor(Date.now() / 1000) + 3600, sub: 'user-a', email: 'a@example.com' }
+const jwt = (payload: Record<string, unknown>) => `header.${btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.signature`
+
+it('stores a popup GIS callback credential and exposes the account email immediately', () => {
+  const saved = memoryStorage()
+  const callback = (credential: string) => saveSession(credential, saved)
+  callback(jwt({ sub: 'popup-user', email: 'popup@example.com', exp: Math.floor(Date.now() / 1000) + 3600 }))
+  expect(readSession(saved)).toMatchObject({ sub: 'popup-user', email: 'popup@example.com' })
+})
 
 it('posts dirty rows without dirty and clears rows echoed by the server', async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = []

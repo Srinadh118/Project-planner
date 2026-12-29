@@ -62,16 +62,6 @@ export function clearSession(store: StorageLike = storage()): void {
   store.removeItem(AUTH_KEY)
 }
 
-export function consumeRedirectSession(store: StorageLike = storage()): AuthSession | null {
-  if (typeof window === 'undefined') return null
-  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-  const credential = params.get('credential')
-  if (!credential) return null
-  let session: AuthSession | null = null
-  try { session = saveSession(credential, store) } catch { session = null }
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/`)
-  return session
-}
 
 function getCursor(sub: string, store: StorageLike): string {
   return store.getItem(cursorKey(sub)) || epoch
@@ -157,7 +147,7 @@ export async function syncStore(
   return { store, serverTime: pulledPayload.serverTime, pushed, pulled }
 }
 
-type GoogleAccounts = { id: { initialize: (options: { client_id: string; callback: (response: { credential: string }) => void; ux_mode: 'redirect'; login_uri: string }) => void; renderButton: (element: HTMLElement, options: Record<string, string>) => void } }
+type GoogleAccounts = { id: { initialize: (options: { client_id: string; callback: (response: { credential: string }) => void; ux_mode: 'popup' }) => void; renderButton: (element: HTMLElement, options: Record<string, string>) => void } }
 
 declare global { interface Window { google?: { accounts: GoogleAccounts } } }
 
