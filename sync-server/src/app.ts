@@ -13,7 +13,7 @@ type SyncChanges = Record<SyncTable, Row[]>;
 
 const fields: Record<SyncTable, string[]> = {
   projects: ["name", "desc", "status", "created_at", "updated_at", "deleted_at"],
-  versions: ["project_id", "name", "goal", "target", "status", "shipped_at", "updated_at", "deleted_at"],
+  versions: ["project_id", "name", "goal", "target", "status", "shipped_at", "created_at", "updated_at", "deleted_at"],
   tasks: ["project_id", "version_id", "title", "done", "done_at", "due", "priority", "created_at", "position", "updated_at", "deleted_at"],
   history: ["project_id", "at", "kind", "text", "deleted_at", "updated_at"],
 };
@@ -82,7 +82,10 @@ async function upsertRows(db: TransactionClient, userId: string, table: SyncTabl
     const columns = ["id", "user_id", ...rowFields];
     const values: unknown[] = [id, userId, ...rowFields.map((field) => row[field] ?? null)];
     const placeholders = values.map((_, index) => `$${index + 1}`).join(", ");
-    const assignments = rowFields.map((field) => `"${field}" = EXCLUDED."${field}"`).join(", ");
+    const assignments = rowFields
+      .filter((field) => !(table === "versions" && field === "created_at"))
+      .map((field) => `"${field}" = EXCLUDED."${field}"`)
+      .join(", ");
     await db.query(
       `INSERT INTO ${table} (${columns.map((column) => `"${column}"`).join(", ")})
        VALUES (${placeholders})
