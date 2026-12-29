@@ -75,6 +75,14 @@ it('keeps sync cursors separate for each user', async () => {
   expect(urls.filter(url => url.includes('/api/sync?since=')).at(-1)).toContain('since=1970-01-01T00%3A00%3A00.000Z')
 })
 
+it('reports a 403 error with its status and leaves the last-synced cursor unchanged', async () => {
+  const saved = memoryStorage()
+  saved.setItem('projectplanner.sync.user-a', '2025-03-01T00:00:00.000Z')
+  const request = vi.fn(async () => response({ error: 'Forbidden' }, 403)) as unknown as typeof fetch
+  await expect(syncStore(store(), session, 'https://sync.example', { fetch: request, storage: saved })).rejects.toThrow('403: Forbidden')
+  expect(saved.getItem('projectplanner.sync.user-a')).toBe('2025-03-01T00:00:00.000Z')
+})
+
 it('leaves dirty rows dirty when a POST fails', async () => {
   const request = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === 'POST') throw new Error('offline')

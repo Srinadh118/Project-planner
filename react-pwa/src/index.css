@@ -18,4 +18,18 @@ html[data-theme=dark]{--ink:#f4f4f5;--paper:#0b0b0d;--rose:#e11d48;--rose-t:#fb7
 .sheet .settings-status{margin-top:12px}
 .sheet .settings-copy{min-width:0}
 .sheet .settings-copy .muted{display:block}
+.sheet .sec-head{flex-wrap:wrap;row-gap:12px}
+.sheet .sec-head h3{flex:1 0 100%;min-width:100%}
+.sheet .sec-head .hbtns{flex:1 1 100%;width:100%;justify-content:flex-start}
+.sheet .settings-account-row{flex-wrap:wrap}
+.sheet .settings-account-row .settings-copy{flex:1 1 100%;overflow:hidden}
+.sheet .settings-account-row .settings-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .settings-actions{display:flex;flex:1 1 100%;align-items:center;gap:8px}
+.sheet .google-tile{max-width:100%}
+.sheet .plist{border:0;box-shadow:none;background:transparent;margin-top:0}
+.sheet .pitem{display:flex!important;align-items:center;gap:12px;padding:12px!important;border-bottom:2px solid var(--ink);border-radius:0}
+.sheet .pitem:last-child{border-bottom:0}
+.sheet .pitem>span{flex:1;min-width:0}
+.sheet .pitem>span>.muted{display:block;white-space:normal;overflow-wrap:anywhere;margin-top:8px}
+.sheet .settings-status.sync-failed{color:var(--rose-t)}
 .task-more{width:24px;height:24px;flex:none;border:2px solid var(--ink);background:transparent;color:var(--ink);font-size:16px;line-height:1;box-shadow:2px 2px 0 var(--ink);padding:0}.picker-row{display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:2px dashed var(--g300);background:var(--paper);color:var(--ink);font:inherit}.picker-row:last-child{border:0}.backup-replace{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font:inherit!important;text-transform:none!important;letter-spacing:0!important}.backup-replace input{width:20px;height:20px;margin:0;accent-color:var(--rose)}@media(min-width:640px){.sheet{bottom:auto;top:50%;transform:translateY(-50%);border-bottom:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}}@media(max-width:540px){.stats{grid-template-columns:repeat(2,1fr)}.addrow input[type=date]{font-size:12px;padding:8px 6px}.mfoot{justify-content:flex-start}.vactions{width:100%}}@media(max-width:360px){#app{padding:0 12px}.topbar{padding:10px 12px}.motif svg{display:none}.chart{gap:2px;padding:8px}}

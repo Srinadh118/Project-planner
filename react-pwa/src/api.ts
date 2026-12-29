@@ -71,7 +71,14 @@ function setCursor(sub: string, value: string, store: StorageLike): void {
 }
 
 async function json<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new Error(`Sync failed (${response.status})`)
+  if (!response.ok) {
+    let detail = ''
+    try {
+      const body = await response.json() as { error?: unknown }
+      if (typeof body.error === 'string' && body.error) detail = `: ${body.error}`
+    } catch { /* Preserve the HTTP status when the body is not JSON. */ }
+    throw new Error(`${response.status}${detail}`)
+  }
   return response.json() as Promise<T>
 }
 
