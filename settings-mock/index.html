@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings mock</title>
+<style>
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url('JetBrainsMono-500.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;src:url('JetBrainsMono-700.woff2') format('woff2')}
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;src:url('PixelifySans-var.woff2') format('woff2')}
+@font-face{font-family:'Press Start 2P';font-weight:400;src:url('PressStart2P.woff2') format('woff2')}
+:root{--ink:#000;--paper:#fff;--rose:#e11d48;--g500:#71717a;--mono:'JetBrains Mono',monospace;--disp:'Pixelify Sans',sans-serif; --font:system-ui,sans-serif;--pix:'Press Start 2P',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#7a7a7a;font-family:var(--font);display:flex;justify-content:center;align-items:flex-start;padding:24px 0;min-height:100vh}
+.sheet{background:var(--paper);border:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink);width:min(560px,100%);max-height:calc(100vh - 48px);overflow:auto}
+.bar{background:var(--ink);color:var(--paper);font-family:var(--pix);font-weight:400;font-size:14px;letter-spacing:.06em;text-transform:uppercase;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.x{width:28px;height:28px;background:var(--paper);color:var(--ink);font-family:var(--mono);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.sec{background:var(--ink);color:var(--paper);font-family:var(--pix);font-weight:400;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:8px 16px}
+.row{padding:16px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.lbl{font-family:var(--pix);font-weight:400;font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+.val{font-size:18px;font-weight:700;line-height:1.15;margin-top:6px;word-break:break-word}
+.sub{font-size:13px;color:var(--g500);margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px;border-bottom:2px solid var(--ink)}
+.btn{min-height:44px;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--paper);color:var(--ink);font-family:var(--pix);font-weight:400;font-size:11px;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
+.btn.pri{background:var(--rose);color:#fff}
+.stat{font-family:var(--pix);font-weight:400;font-size:10px;letter-spacing:.02em;text-transform:uppercase;padding:12px 16px;border-bottom:2px solid var(--ink);background:#ffe4e6;color:#9f1239}
+.proj{display:flex;gap:12px;padding:16px;border-bottom:2px solid var(--ink);align-items:flex-start}
+.cb{width:24px;height:24px;border:2px solid var(--ink);flex:none;background:var(--rose)}
+.pname{font-family:var(--disp);font-size:19px;font-weight:700;line-height:1.2}
+.pmeta{font-size:13px;color:var(--g500);margin-top:6px}
+.num{font-family:var(--mono);font-weight:700;color:var(--ink);font-size:15px;letter-spacing:-.01em}
+.num.rose{color:var(--rose)}
+.dot{margin:0 6px;color:var(--g500)}
+.tgl{width:56px;height:32px;border:2px solid var(--ink);flex:none;display:flex;padding:2px;justify-content:flex-end}
+.tgl i{width:24px;height:24px;background:var(--ink);display:block}
+.hdr{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:10px 16px;color:#fff;background:#9f1239;border-bottom:2px solid #000}
+@media(max-width:640px){body{padding:0}.sheet{width:100%;border-left:0;border-right:0;box-shadow:none;max-height:none}}
+</style></head><body>
+<div class="sheet">
+  <div class="bar"><span>Settings</span><span class="x">✕</span></div>
+
+  <div class="sec">Account</div>
+  <div class="row">
+    <div><div class="lbl">Signed in</div>
+      <div class="val">srijoosrinadh150@gmail.com</div>
+      <div class="sub">Google account</div></div>
+  </div>
+  <div class="grid">
+    <button class="btn">Sign out</button>
+    <button class="btn pri">Sync now</button>
+  </div>
+  <div class="stat">SYNCED <span class="num">30/12</span> <span class="num">15:38</span></div>
+
+  <div class="row">
+    <div><div class="lbl">Dark mode</div><div class="sub">Light ink on black paper</div></div>
+    <div class="tgl"><i></i></div>
+  </div>
+
+  <div class="sec">Backup</div>
+  <div class="grid"><button class="btn">Download backup</button><button class="btn">Copy backup</button></div>
+
+  <div class="sec" style="display:flex;justify-content:space-between"><span>Projects</span><span class="num" style="color:#fff">3 selected</span></div>
+  <div class="grid"><button class="btn">All</button><button class="btn">None</button></div>
+  <div class="proj"><div class="cb"></div><div><div class="pname">Smart attendance system admin</div><div class="pmeta"><span class="num">66</span><span class="num rose">/75</span> tasks<span class="dot">·</span><span class="num">1</span> version</div></div></div>
+  <div class="proj"><div class="cb"></div><div><div class="pname">Smart attendance system Driver – Route Flow</div><div class="pmeta"><span class="num">13</span><span class="num rose">/19</span> tasks<span class="dot">·</span><span class="num">1</span> version</div></div></div>
+  <div class="proj"><div class="cb"></div><div><div class="pname">Smart attendance system Staff</div><div class="pmeta"><span class="num">6</span><span class="num rose">/9</span> tasks<span class="dot">·</span><span class="num">1</span> version</div></div></div>
+  <div class="grid"><button class="btn pri">Download JSON</button><button class="btn">Copy JSON</button><button class="btn">Download .md</button><button class="btn">Download .ttl</button></div>
+
+  <div class="sec">Import</div>
+  <div class="grid"><button class="btn">Import JSON</button><button class="btn">Import .md</button></div>
+</div></body></html>
