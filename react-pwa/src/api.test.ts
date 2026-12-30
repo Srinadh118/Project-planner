@@ -83,6 +83,28 @@ it('reports a 403 error with its status and leaves the last-synced cursor unchan
   expect(saved.getItem('projectplanner.sync.user-a')).toBe('2025-03-01T00:00:00.000Z')
 })
 
+it('posts projects before versions before tasks before history', async () => {
+  const base = store()
+  const state: PlannerStore = {
+    ...base,
+    projects: [{ ...base.projects[0], dirty: true }],
+    versions: [{ id: 'v1', projectId: 'p1', name: 'v1', goal: '', target: '', status: 'active', createdAt: '2025-01-01T00:00:00.000Z', shippedAt: null, updated_at: '2025-01-01T00:00:00.000Z', deleted_at: null, dirty: true }],
+    tasks: [{ id: 't1', projectId: 'p1', versionId: 'v1', title: 'Task', done: false, doneAt: null, due: '', priority: 'normal', createdAt: '2025-01-01T00:00:00.000Z', updated_at: '2025-01-01T00:00:00.000Z', deleted_at: null, dirty: true }],
+    history: [{ id: 'h1', at: '2025-01-01T00:00:00.000Z', kind: 'task', text: 'Task', projectId: 'p1', updated_at: '2025-01-01T00:00:00.000Z', deleted_at: null, dirty: true }],
+  }
+  const order: string[] = []
+  const request = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const changes = JSON.parse(String(init.body)).changes as Record<string, unknown[]>
+      order.push(['projects', 'versions', 'tasks', 'history'].find(table => changes[table].length > 0)!)
+      return response({ projects: changes.projects, versions: changes.versions, tasks: changes.tasks, history: changes.history })
+    }
+    return response({ serverTime: '2025-01-02T00:00:00.000Z', projects: [], versions: [], tasks: [], history: [] })
+  }) as unknown as typeof fetch
+  await syncStore(state, session, 'https://sync.example', { fetch: request, storage: memoryStorage() })
+  expect(order).toEqual(['projects', 'versions', 'tasks', 'history'])
+})
+
 it('leaves dirty rows dirty when a POST fails', async () => {
   const request = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === 'POST') throw new Error('offline')

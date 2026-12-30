@@ -85,6 +85,26 @@ describe("sync API", () => {
     expect(other.body.projects).toEqual([]);
   });
 
+  it("applies dependencies in project order even when tasks arrive first", async () => {
+    const result = await request(app, "POST", "/api/sync", {
+      changes: {
+        tasks: [{ id: "t1", project_id: "p1", title: "task", updated_at: "2025-01-01T00:00:00.000Z" }],
+        projects: [{ id: "p1", name: "Ordered", updated_at: "2025-01-01T00:00:00.000Z" }],
+      },
+    });
+    expect(result.status).toBe(200);
+    expect((result.body.tasks as Array<Record<string, unknown>>)[0].id).toBe("t1");
+  });
+
+  it("returns structured 403 details for a missing project parent", async () => {
+    const result = await request(app, "POST", "/api/sync", {
+      changes: { tasks: [{ id: "t-missing", project_id: "missing", title: "task", updated_at: "2025-01-01T00:00:00.000Z" }] },
+    });
+    expect(result.status).toBe(403);
+    expect(result.body).toMatchObject({ table: "tasks", id: "t-missing" });
+    expect(result.body.error).toContain("parent not in payload");
+  });
+
   it("rejects writes referencing another user's project", async () => {
     await request(app, "POST", "/api/sync", {
       changes: { projects: [{ id: "p1", name: "A's project", updated_at: "2025-01-01T00:00:00.000Z" }] },
@@ -94,6 +114,7 @@ describe("sync API", () => {
       changes: { tasks: [{ id: "t1", project_id: "p1", title: "forged", updated_at: "2025-01-02T00:00:00.000Z" }] },
     }, "user-b");
     expect(forged.status).toBe(403);
+    expect(forged.body).toMatchObject({ table: "tasks", id: "t1" });
   });
 
   it("keeps the newest updated_at when an older change arrives", async () => {

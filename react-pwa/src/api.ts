@@ -9,6 +9,7 @@ export type FetchLike = typeof fetch
 
 const AUTH_KEY = 'projectplanner.auth.v1'
 const cursorKey = (sub: string) => `projectplanner.sync.${sub}`
+const syncErrorsKey = (sub: string) => `projectplanner.sync_error.${sub}`
 const tables: SyncTable[] = ['projects', 'versions', 'tasks', 'history']
 const epoch = '1970-01-01T00:00:00.000Z'
 
@@ -70,20 +71,38 @@ function setCursor(sub: string, value: string, store: StorageLike): void {
   store.setItem(cursorKey(sub), value)
 }
 
+type SyncRejected = Error & { status?: number; table?: SyncTable; id?: string }
+
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    let detail = ''
-    try {
-      const body = await response.json() as { error?: unknown }
-      if (typeof body.error === 'string' && body.error) detail = `: ${body.error}`
-    } catch { /* Preserve the HTTP status when the body is not JSON. */ }
-    throw new Error(`${response.status}${detail}`)
+    let body: { error?: unknown; table?: unknown; id?: unknown } = {}
+    try { body = await response.json() as typeof body } catch { /* Preserve the HTTP status when the body is not JSON. */ }
+    const error = new Error(`${response.status}${typeof body.error === 'string' && body.error ? `: ${body.error}` : ''}`) as SyncRejected
+    error.status = response.status
+    if (response.status === 403 && typeof body.table === 'string' && tables.includes(body.table as SyncTable) && typeof body.id === 'string') {
+      error.table = body.table as SyncTable
+      error.id = body.id
+      error.message = `${error.table} ${error.id} not accepted`
+    }
+    throw error
   }
   return response.json() as Promise<T>
 }
 
 function rowsOf(store: PlannerStore, table: SyncTable): SyncRow[] {
   return store[table] as unknown as SyncRow[]
+}
+
+function rejectedRows(sub: string, saved: StorageLike): Set<string> {
+  try { return new Set(JSON.parse(saved.getItem(syncErrorsKey(sub)) || '[]') as string[]) } catch { return new Set() }
+}
+
+function saveRejectedRows(sub: string, saved: StorageLike, rejected: Set<string>): void {
+  saved.setItem(syncErrorsKey(sub), JSON.stringify([...rejected]))
+}
+
+export function clearSyncErrors(sub: string, saved: StorageLike = storage()): void {
+  saved.removeItem(syncErrorsKey(sub))
 }
 
 function mergeEcho(store: PlannerStore, table: SyncTable, rows: SyncRow[]): number {
@@ -124,12 +143,27 @@ export async function syncStore(
   const store = structuredClone(input) as PlannerStore
   const saved = options.storage ?? storage()
   const headers = { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' }
+  const rejected = rejectedRows(session.sub, saved)
   let pushed = 0
+  const pending = (table: SyncTable) => rowsOf(store, table).filter(row => row.dirty && !rejected.has(`${table}:${String(row.id)}`))
+  const parentIds = new Set<string>()
+  for (const table of ['versions', 'tasks', 'history'] as const) {
+    for (const row of pending(table)) if (typeof row.projectId === 'string') parentIds.add(row.projectId)
+  }
+  const projectRows = rowsOf(store, 'projects').filter(row =>
+    !rejected.has(`projects:${String(row.id)}`) && (row.dirty || parentIds.has(String(row.id))),
+  )
+  const rowsToPush: Record<SyncTable, SyncRow[]> = {
+    projects: projectRows,
+    versions: pending('versions'),
+    tasks: pending('tasks'),
+    history: pending('history'),
+  }
 
   for (const table of tables) {
-    const dirty = rowsOf(store, table).filter(row => row.dirty)
-    for (let offset = 0; offset < dirty.length; offset += 200) {
-      const chunk = dirty.slice(offset, offset + 200)
+    const rows = rowsToPush[table]
+    for (let offset = 0; offset < rows.length; offset += 200) {
+      const chunk = rows.slice(offset, offset + 200)
       const response = await request(`${baseUrl}/api/sync`, {
         method: 'POST',
         headers,
@@ -140,8 +174,17 @@ export async function syncStore(
           history: table === 'history' ? chunk.map(row => toServerRow(table, row)) : [],
         } }),
       })
-      const payload = await json<{ projects?: SyncRow[]; versions?: SyncRow[]; tasks?: SyncRow[]; history?: SyncRow[] }>(response)
-      pushed += mergeEcho(store, table, payload[table] || [])
+      try {
+        const payload = await json<{ projects?: SyncRow[]; versions?: SyncRow[]; tasks?: SyncRow[]; history?: SyncRow[] }>(response)
+        pushed += mergeEcho(store, table, payload[table] || [])
+      } catch (error) {
+        const rejectedError = error as SyncRejected
+        if (rejectedError.status === 403 && rejectedError.table && rejectedError.id) {
+          rejected.add(`${rejectedError.table}:${rejectedError.id}`)
+          saveRejectedRows(session.sub, saved, rejected)
+        }
+        throw error
+      }
     }
   }
 

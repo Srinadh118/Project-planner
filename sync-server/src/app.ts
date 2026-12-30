@@ -53,26 +53,27 @@ function validateRow(row: Row, table: SyncTable): string {
   return row.id;
 }
 
-async function ownedProjectIds(db: Queryable, userId: string, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const result = await db.query<{ id: string }>(
-    "SELECT id FROM projects WHERE user_id = $1 AND id = ANY($2::text[])",
-    [userId, ids],
-  );
-  return new Set(result.rows.map((row) => row.id));
+class SyncForbiddenError extends Error {
+  constructor(message: string, readonly table: SyncTable, readonly id: string) {
+    super(message);
+    this.name = "Forbidden";
+  }
 }
 
-async function rejectForeignIds(db: Queryable, userId: string, table: SyncTable, ids: string[]): Promise<void> {
-  if (ids.length === 0) return;
-  const result = await db.query<{ id: string }>(
-    `SELECT id FROM ${table} WHERE id = ANY($1::text[]) AND user_id <> $2 LIMIT 1`,
-    [ids, userId],
+async function assertProjectOwnership(db: Queryable, userId: string, table: SyncTable, id: string, projectId: string): Promise<void> {
+  const result = await db.query<{ id: string; user_id: string }>(
+    "SELECT id, user_id FROM projects WHERE id = $1",
+    [projectId],
   );
-  if (result.rows.length > 0) {
-    const error = new Error(`${table}/${result.rows[0].id} belongs to another user`);
-    error.name = "Forbidden";
-    throw error;
-  }
+  const project = result.rows[0];
+  if (!project) throw new SyncForbiddenError(`${table}/${id}: parent not in payload`, table, id);
+  if (project.user_id !== userId) throw new SyncForbiddenError(`${table}/${id} belongs to another user's project`, table, id);
+}
+
+async function assertProjectRowOwnership(db: Queryable, userId: string, id: string): Promise<void> {
+  const result = await db.query<{ user_id: string }>("SELECT user_id FROM projects WHERE id = $1", [id]);
+  const project = result.rows[0];
+  if (project && project.user_id !== userId) throw new SyncForbiddenError("projects row belongs to another user", "projects", id);
 }
 
 async function upsertRows(db: TransactionClient, userId: string, table: SyncTable, rows: Row[]): Promise<void> {
@@ -151,24 +152,23 @@ export function createApp(options: AppOptions = {}) {
     try {
       const changes = parseChanges(req.body?.changes);
       const userId = userFrom(res).id;
-      for (const table of syncTables) {
-        const ids = changes[table].map((row) => validateRow(row, table));
-        await rejectForeignIds(db, userId, table, ids);
-      }
-      const projectRefs = syncTables
-        .filter((table) => table !== "projects")
-        .flatMap((table) => changes[table].map((row) => row.project_id).filter((id): id is string => typeof id === "string"));
-      const owned = await ownedProjectIds(db, userId, [...new Set(projectRefs)]);
-      if (projectRefs.some((id) => !owned.has(id))) {
-        res.status(403).json({ error: "Row references a project not owned by the caller" });
-        return;
-      }
+      for (const table of syncTables) for (const row of changes[table]) validateRow(row, table);
 
       const transaction = await db.connect();
       client = transaction;
       await transaction.query("BEGIN");
       const serverTime = (await transaction.query<{ server_time: string }>("SELECT now() AS server_time")).rows[0].server_time;
-      for (const table of syncTables) await upsertRows(transaction, userId, table, changes[table]);
+
+      // Projects must land first. This also makes a project included in the same
+      // request available to the dependency checks below.
+      await upsertRows(transaction, userId, "projects", changes.projects);
+      for (const row of changes.projects) await assertProjectRowOwnership(transaction, userId, row.id as string);
+      for (const table of ["versions", "tasks", "history"] as const) {
+        for (const row of changes[table]) {
+          await assertProjectOwnership(transaction, userId, table, row.id as string, row.project_id as string);
+        }
+        await upsertRows(transaction, userId, table, changes[table]);
+      }
       await transaction.query("COMMIT");
 
       const response = emptyChanges();
@@ -191,6 +191,10 @@ export function createApp(options: AppOptions = {}) {
     const status = error instanceof Error && error.name === "Forbidden"
       ? 403
       : message.includes("requires") || message.includes("must be") ? 400 : 500;
+    if (error instanceof SyncForbiddenError) {
+      res.status(403).json({ error: message, table: error.table, id: error.id });
+      return;
+    }
     res.status(status).json({ error: message });
   });
   return app;
