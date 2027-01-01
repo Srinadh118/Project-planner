@@ -121,3 +121,39 @@ textarea{border-radius:0;line-height:1.6;background:var(--paper);color:var(--ink
 .settings-sheet .backup-replace{margin-top:10px}
 @media(max-width:640px){.settings-sheet{width:100%;max-height:none;min-height:100%;border-left:0;border-right:0;box-shadow:none}.settings-sheet .sheet-head{height:52px}}
 @media(max-width:640px){.modal:has(.settings-sheet){overflow:auto}.modal:has(.settings-sheet) .settings-sheet{position:relative;top:auto;bottom:auto;transform:none;margin:0;max-height:none}}
+
+/* Version status cards and filters. */
+.version-filters{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.version-filter{min-height:40px;padding:7px 12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:11px var(--pix);text-transform:uppercase;box-shadow:none}
+.version-filter.selected{background:var(--rose);color:#fff;box-shadow:4px 4px 0 var(--ink)}
+.version-filter:active{transform:translate(4px,4px);box-shadow:none}
+.version-card{padding:0;overflow:hidden}
+.version-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:2px solid var(--ink)}
+.version-toggle{min-height:44px;flex:1;min-width:220px;display:flex;align-items:center;gap:8px;padding:2px 0;border:0;background:transparent;color:var(--ink);text-align:left}
+.version-toggle>b{font-family:var(--disp);font-size:19px;line-height:1.2}
+.version-badge{padding:4px 6px;border:2px solid var(--ink);font:10px var(--pix);text-transform:uppercase;white-space:nowrap}
+.version-badge.active{border-color:var(--rose);background:var(--rose);color:#fff}
+.version-badge.planning{border-style:dashed;color:var(--g500)}
+.version-badge.inactive{color:var(--g500)}
+.version-count{font:700 11px var(--mono);white-space:nowrap}
+.version-toggle .chip{margin-left:auto}
+.version-chevron{width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--ink);font:700 16px var(--mono);box-shadow:2px 2px 0 var(--ink)}
+.version-card-head>.vactions{width:auto}
+.version-card-body{padding:12px}
+.add-version-task{width:100%;min-height:44px;margin-top:10px}
+.version-card-body>.tasks{margin-top:10px}
+.vcard.inactive .task{opacity:.58}
+.vcard.inactive .task .cb,.vcard.inactive .task .cpy{color:var(--g500);background:var(--paper);border-color:var(--g500);box-shadow:none}
+.vcard.inactive .task.done .ttl{color:var(--g500)}
+
+/* Hard-edged controls remain legible in both themes. */
+.settings-section{background:#000!important;color:#fff!important}
+.settings-project:last-child{border-bottom:2px solid var(--ink)}
+.settings-project input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important}
+.settings-project:has(input:focus-visible) .settings-checkbox{outline:3px solid var(--rose);outline-offset:2px}
+.file-button{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer}
+.file-button input{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+.file-button:focus-within{outline:3px solid var(--rose);outline-offset:2px}
+select{border-radius:0;border:2px solid var(--ink)}
+textarea{border:2px solid var(--ink);border-radius:0;line-height:1.6}
+@media(max-width:640px){.vactions{width:100%}.version-card-head>.vactions{display:flex}.version-toggle{min-width:0}}

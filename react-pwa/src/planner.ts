@@ -1,6 +1,6 @@
 export type SyncFields = { id: string; updated_at?: string; deleted_at?: string | null; dirty?: boolean }
 export type PlannerProject = SyncFields & { name: string; desc: string; status: 'active' | 'paused' | 'done'; createdAt: string }
-export type PlannerVersion = SyncFields & { projectId: string; name: string; goal: string; target: string; status: 'planned' | 'active' | 'shipped'; createdAt: string; shippedAt: string | null }
+export type PlannerVersion = SyncFields & { projectId: string; name: string; goal: string; target: string; status: 'planning' | 'active' | 'inactive'; createdAt: string; shippedAt: string | null }
 export type PlannerTask = SyncFields & { projectId: string; versionId: string | null; title: string; done: boolean; doneAt: string | null; due: string; priority: 'low' | 'normal' | 'high'; createdAt: string }
 export type PlannerHistory = SyncFields & { at: string; kind: string; text: string; projectId: string | null }
 export type PlannerSettings = { theme: 'light' | 'dark' }
@@ -28,7 +28,14 @@ export function normalizeStore(value: unknown, at = new Date().toISOString()): {
     return result
   })
   const projects = normalize<PlannerProject>(input.projects, 'project') as PlannerProject[]
-  const versions = normalize<PlannerVersion>(input.versions, 'version') as PlannerVersion[]
+  const versions = normalize<PlannerVersion>(input.versions, 'version').map(version => {
+    const legacy = version as PlannerVersion & { active?: boolean }
+    const rawStatus = String((legacy as PlannerVersion & { status?: string }).status ?? '')
+        const status = legacy.active !== undefined ? (legacy.active ? 'active' : 'inactive') : rawStatus === 'shipped' ? 'inactive' : rawStatus === 'planned' ? 'planning' : (['planning', 'active', 'inactive'].includes(rawStatus) ? rawStatus : 'planning')
+    if (legacy.active !== undefined || status !== legacy.status) changed = true
+    const { active: _active, ...clean } = legacy
+    return { ...clean, status } as PlannerVersion
+  }) as PlannerVersion[]
   const tasks = normalize<PlannerTask>(input.tasks, 'task') as PlannerTask[]
   const history = normalize<PlannerHistory>(input.history, 'history') as PlannerHistory[]
   const theme = input.settings?.theme === 'dark' || input.theme === 'dark' ? 'dark' : 'light'
@@ -37,7 +44,7 @@ export function normalizeStore(value: unknown, at = new Date().toISOString()): {
   return { store, changed }
 }
 
-const content = (row: Record<string, unknown>) => { const { updated_at: _u, dirty: _dirty, ...rest } = row; return rest }
+const content = (row: Record<string, unknown>) => { const { updated_at: _u, dirty: _dirty, sync_error: _syncError, ...rest } = row; return rest }
 export function stampLocalChanges(next: PlannerStore, previous: PlannerStore, at = new Date().toISOString()): PlannerStore {
   for (const table of ['projects', 'versions', 'tasks', 'history'] as const) {
     const oldRows = previous[table] as unknown as Array<Record<string, unknown>>
@@ -126,7 +133,7 @@ export function importVersions(existing: PlannerVersion[], incoming: Record<stri
   for (const item of incoming) {
     const old = versions.find(v => v.id === item.id) || versions.find(v => v.projectId === projectId && v.name.toLowerCase() === String(item.name ?? '').toLowerCase())
     const id = old?.id || (typeof item.id === 'string' ? item.id : uid())
-    const version: PlannerVersion = { ...sync({ id }, id, at, true), projectId, name: String(item.name ?? 'Untitled'), goal: String(item.goal ?? ''), target: String(item.target ?? ''), status: (['planned', 'active', 'shipped'].includes(String(item.status)) ? item.status : old?.status ?? 'planned') as PlannerVersion['status'], createdAt: old?.createdAt || at, shippedAt: (item.shippedAt as string | null) ?? null }
+    const version: PlannerVersion = { ...sync({ id }, id, at, true), projectId, name: String(item.name ?? 'Untitled'), goal: String(item.goal ?? ''), target: String(item.target ?? ''), status: item.active === true ? 'active' : item.active === false ? 'planning' : (['planning', 'active', 'inactive'].includes(String(item.status)) ? item.status : old?.status ?? 'planning') as PlannerVersion['status'], createdAt: old?.createdAt || at, shippedAt: (item.shippedAt as string | null) ?? null }
     if (old) { Object.assign(old, version); updated++ } else { versions.push(version); added++ }
     if (Array.isArray(item.tasks)) tasks += item.tasks.length
   }
