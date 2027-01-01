@@ -99,10 +99,31 @@ it('posts projects before versions before tasks before history', async () => {
       order.push(['projects', 'versions', 'tasks', 'history'].find(table => changes[table].length > 0)!)
       return response({ projects: changes.projects, versions: changes.versions, tasks: changes.tasks, history: changes.history })
     }
+    order.push('pull')
     return response({ serverTime: '2025-01-02T00:00:00.000Z', projects: [], versions: [], tasks: [], history: [] })
   }) as unknown as typeof fetch
   await syncStore(state, session, 'https://sync.example', { fetch: request, storage: memoryStorage() })
-  expect(order).toEqual(['projects', 'versions', 'tasks', 'history'])
+  expect(order).toEqual(['projects', 'versions', 'tasks', 'history', 'pull'])
+})
+
+it('persists a structured 403 row marker and skips it on the next cycle', async () => {
+  const saved = memoryStorage()
+  const state: PlannerStore = {
+    ...store(),
+    tasks: [{ id: 't1', projectId: 'p1', versionId: null, title: 'Rejected', done: false, doneAt: null, due: '', priority: 'normal', createdAt: '2025-01-01T00:00:00.000Z', updated_at: '2025-01-01T00:00:00.000Z', deleted_at: null, dirty: true }],
+  }
+  const taskPayloads: unknown[][] = []
+  const request = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method !== 'POST') return response({ serverTime: '2025-01-02T00:00:00.000Z', projects: [], versions: [], tasks: [], history: [] })
+    const changes = JSON.parse(String(init.body)).changes as Record<string, unknown[]>
+    if (changes.tasks.length) { taskPayloads.push(changes.tasks); return response({ error: 'Row references a project not owned by the caller', table: 'tasks', id: 't1' }, 403) }
+    return response({ projects: changes.projects, versions: [], tasks: [], history: [] })
+  }) as unknown as typeof fetch
+  await expect(syncStore(state, session, 'https://sync.example', { fetch: request, storage: saved })).rejects.toThrow('tasks t1 not accepted')
+  expect(saved.getItem('projectplanner.sync_error.user-a')).toContain('tasks:t1')
+  await syncStore(state, session, 'https://sync.example', { fetch: request, storage: saved })
+  expect(taskPayloads).toHaveLength(1)
+  expect(taskPayloads[0]).toHaveLength(1)
 })
 
 it('leaves dirty rows dirty when a POST fails', async () => {

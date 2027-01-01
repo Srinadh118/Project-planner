@@ -59,6 +59,11 @@ textarea{border-radius:0;line-height:1.6;background:var(--paper);color:var(--ink
 .settings-file-row{align-items:center}
 .settings-sheet .settings-project input:focus-visible + .settings-checkbox,.settings-file-button:focus-within{outline:3px solid var(--rose);outline-offset:2px}
 @media(max-width:640px){.settings-file-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sync-control{min-height:44px;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid var(--bar-fg);background:transparent;color:var(--bar-fg);box-shadow:4px 4px 0 var(--bar-fg);font-family:var(--pix);font-size:11px;text-transform:uppercase;white-space:nowrap}
+.sync-control.signed-out{border-color:var(--bar-fg);color:var(--bar-fg)}
+.sync-avatar{width:32px;height:32px;display:grid;place-items:center;background:var(--bar-fg);color:var(--bar-bg);font-family:var(--pix);font-style:normal;font-size:12px}
+.sync-dot{width:8px;height:8px;background:var(--g500);display:block}
+.sync-dot.syncing{background:#f59e0b}.sync-dot.error{background:var(--rose)}.sync-dot.synced{display:none}.sync-dot.offline{background:var(--g500)}
 
 /* Keep chrome black in both themes; only the page surface inverts. */
 .topbar,.settings-sheet .sheet-head,.settings-section{background:#000;background-image:none;color:#fff}

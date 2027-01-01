@@ -14,7 +14,7 @@ const tables: SyncTable[] = ['projects', 'versions', 'tasks', 'history']
 const epoch = '1970-01-01T00:00:00.000Z'
 
 const storage = (): StorageLike => window.localStorage
-const clean = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'dirty' && key !== 'undefined'))
+const clean = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'dirty' && key !== 'sync_error' && key !== 'undefined'))
 
 export function toServerRow(table: SyncTable, row: SyncRow): SyncRow {
   if (table === 'projects') return clean({ id: row.id, user_id: undefined, name: row.name, desc: row.desc, status: row.status, created_at: row.createdAt, updated_at: row.updated_at, deleted_at: row.deleted_at })
@@ -145,7 +145,7 @@ export async function syncStore(
   const headers = { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' }
   const rejected = rejectedRows(session.sub, saved)
   let pushed = 0
-  const pending = (table: SyncTable) => rowsOf(store, table).filter(row => row.dirty && !rejected.has(`${table}:${String(row.id)}`))
+  const pending = (table: SyncTable) => rowsOf(store, table).filter(row => row.dirty && !row.sync_error && !rejected.has(`${table}:${String(row.id)}`))
   const parentIds = new Set<string>()
   for (const table of ['versions', 'tasks', 'history'] as const) {
     for (const row of pending(table)) if (typeof row.projectId === 'string') parentIds.add(row.projectId)

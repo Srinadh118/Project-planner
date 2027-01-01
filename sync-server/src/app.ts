@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { authMiddleware, googleTokenVerifier, type AuthUser, type VerifyToken } from "./auth.js";
+import { authMiddleware, googleTokenVerifier, type VerifyToken } from "./auth.js";
 import { pool, type Database, type Queryable, type TransactionClient } from "./db.js";
 
 dotenv.config();
@@ -12,18 +12,19 @@ type Row = Record<string, unknown>;
 type SyncChanges = Record<SyncTable, Row[]>;
 
 const fields: Record<SyncTable, string[]> = {
-  projects: ["name", "desc", "status", "created_at", "updated_at", "deleted_at"],
-  versions: ["project_id", "name", "goal", "target", "status", "shipped_at", "created_at", "updated_at", "deleted_at"],
-  tasks: ["project_id", "version_id", "title", "done", "done_at", "due", "priority", "created_at", "position", "updated_at", "deleted_at"],
-  history: ["project_id", "at", "kind", "text", "deleted_at", "updated_at"],
+  projects: ["name", "desc", "status", "created_at", "updated_at", "deleted_at", "source"],
+  versions: ["project_id", "name", "goal", "target", "status", "shipped_at", "created_at", "updated_at", "deleted_at", "source"],
+  tasks: ["project_id", "version_id", "title", "done", "done_at", "due", "priority", "created_at", "position", "updated_at", "deleted_at", "source"],
+  history: ["project_id", "at", "kind", "text", "deleted_at", "updated_at", "source"],
 };
 
 function emptyChanges(): SyncChanges {
   return { projects: [], versions: [], tasks: [], history: [] };
 }
 
-function userFrom(res: Response): AuthUser {
-  return res.locals.user as AuthUser;
+function userFrom(req: Request): string {
+  if (!req.userId) throw new Error("Authenticated user missing");
+  return req.userId;
 }
 
 function isRow(value: unknown): value is Row {
@@ -76,12 +77,12 @@ async function assertProjectRowOwnership(db: Queryable, userId: string, id: stri
   if (project && project.user_id !== userId) throw new SyncForbiddenError("projects row belongs to another user", "projects", id);
 }
 
-async function upsertRows(db: TransactionClient, userId: string, table: SyncTable, rows: Row[]): Promise<void> {
+async function upsertRows(db: TransactionClient, userId: string, source: "app" | "mcp", table: SyncTable, rows: Row[]): Promise<void> {
   for (const row of rows) {
     const id = validateRow(row, table);
     const rowFields = fields[table];
     const columns = ["id", "user_id", ...rowFields];
-    const values: unknown[] = [id, userId, ...rowFields.map((field) => row[field] ?? null)];
+    const values: unknown[] = [id, userId, ...rowFields.map((field) => field === "source" ? source : field === "status" && table === "versions" ? row[field] ?? "planning" : row[field] ?? null)];
     const placeholders = values.map((_, index) => `$${index + 1}`).join(", ");
     const assignments = rowFields
       .filter((field) => !(table === "versions" && field === "created_at"))
@@ -136,7 +137,7 @@ export function createApp(options: AppOptions = {}) {
         res.status(400).json({ error: "since must be a valid ISO timestamp" });
         return;
       }
-      const userId = userFrom(res).id;
+      const userId = userFrom(req);
       const [projects, versions, tasks, history] = await Promise.all(
         syncTables.map((table) => selectSince(db, userId, table, since)),
       );
@@ -151,7 +152,8 @@ export function createApp(options: AppOptions = {}) {
     let client: TransactionClient | undefined;
     try {
       const changes = parseChanges(req.body?.changes);
-      const userId = userFrom(res).id;
+      const userId = userFrom(req);
+      const source = req.source ?? "app";
       for (const table of syncTables) for (const row of changes[table]) validateRow(row, table);
 
       const transaction = await db.connect();
@@ -161,13 +163,13 @@ export function createApp(options: AppOptions = {}) {
 
       // Projects must land first. This also makes a project included in the same
       // request available to the dependency checks below.
-      await upsertRows(transaction, userId, "projects", changes.projects);
+      await upsertRows(transaction, userId, source, "projects", changes.projects);
       for (const row of changes.projects) await assertProjectRowOwnership(transaction, userId, row.id as string);
       for (const table of ["versions", "tasks", "history"] as const) {
         for (const row of changes[table]) {
           await assertProjectOwnership(transaction, userId, table, row.id as string, row.project_id as string);
         }
-        await upsertRows(transaction, userId, table, changes[table]);
+        await upsertRows(transaction, userId, source, table, changes[table]);
       }
       await transaction.query("COMMIT");
 
