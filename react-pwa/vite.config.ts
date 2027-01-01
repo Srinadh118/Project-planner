@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react(), VitePWA({
     registerType: 'autoUpdate',
     includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+    workbox: { globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,txt,woff,woff2}'] },
     manifest: {
       name: 'Project Planner',
       short_name: 'Planner',
